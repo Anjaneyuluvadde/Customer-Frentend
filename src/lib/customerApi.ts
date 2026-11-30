@@ -16,7 +16,9 @@ interface ApiResponse<T> {
   [key: string]: any;
 }
 
-async function getAuthHeaders(required = true): Promise<Record<string, string>> {
+async function getAuthHeaders(
+  required = true,
+): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
     Accept: "application/json",
     "Content-Type": "application/json",
@@ -42,7 +44,7 @@ export async function getCustomerServices(
   filters: {
     service_type?: string;
     main_category_id?: string;
-  } = {}
+  } = {},
 ): Promise<Service[]> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
@@ -51,20 +53,16 @@ export async function getCustomerServices(
   const params: string[] = [];
 
   if (filters.service_type) {
-    params.push(
-      `service_type=${encodeURIComponent(filters.service_type)}`
-    );
+    params.push(`service_type=${encodeURIComponent(filters.service_type)}`);
   }
 
   if (filters.main_category_id) {
     params.push(
-      `main_category_id=${encodeURIComponent(filters.main_category_id)}`
+      `main_category_id=${encodeURIComponent(filters.main_category_id)}`,
     );
   }
 
-  const queryString = params.length
-    ? `?${params.join("&")}`
-    : "";
+  const queryString = params.length ? `?${params.join("&")}` : "";
 
   const url = `${API_BASE_URL}/api/v1/customer/services${queryString}`;
 
@@ -76,9 +74,7 @@ export async function getCustomerServices(
   });
 
   if (!response.ok) {
-    throw new Error(
-      `Customer API request failed: HTTP ${response.status}`
-    );
+    throw new Error(`Customer API request failed: HTTP ${response.status}`);
   }
 
   const result: ApiResponse<Service[]> = await response.json();
@@ -91,22 +87,20 @@ export async function getCustomerServices(
 }
 
 export async function getCustomerServiceDetails(
-  serviceIdentifier: string
+  serviceIdentifier: string,
 ): Promise<Service> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
 
   const url = `${API_BASE_URL}/api/v1/customer/services/${encodeURIComponent(
-    serviceIdentifier
+    serviceIdentifier,
   )}`;
 
   const response = await fetch(url);
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to fetch service details. HTTP ${response.status}`
-    );
+    throw new Error(`Unable to fetch service details. HTTP ${response.status}`);
   }
 
   const result: {
@@ -131,9 +125,7 @@ export async function getCustomerMainCategories(): Promise<MainCategory[]> {
   const response = await fetch(url);
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to fetch main categories. HTTP ${response.status}`
-    );
+    throw new Error(`Unable to fetch main categories. HTTP ${response.status}`);
   }
 
   const result: {
@@ -172,20 +164,15 @@ export async function getCustomerAddons(): Promise<CustomerAddOn[]> {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/addons`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-      },
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/addons`, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+    },
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to fetch add-ons. HTTP ${response.status}`
-    );
+    throw new Error(`Unable to fetch add-ons. HTTP ${response.status}`);
   }
 
   const result: ApiResponse<CustomerAddOn[]> = await response.json();
@@ -209,20 +196,15 @@ export async function getCustomerOffers(): Promise<CustomerOffer[]> {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/offers`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-      },
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/offers`, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+    },
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to fetch customer offers. HTTP ${response.status}`
-    );
+    throw new Error(`Unable to fetch customer offers. HTTP ${response.status}`);
   }
 
   const result: ApiResponse<CustomerOffer[]> = await response.json();
@@ -243,19 +225,16 @@ export async function getCustomerHeroBanners(): Promise<CustomerHeroBanner[]> {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/hero-banners`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-      },
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/hero-banners`, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+    },
+  });
 
   if (!response.ok) {
     throw new Error(
-      `Unable to fetch customer hero banners. HTTP ${response.status}`
+      `Unable to fetch customer hero banners. HTTP ${response.status}`,
     );
   }
 
@@ -279,19 +258,16 @@ export async function getCustomerAppPopups(): Promise<CustomerAppPopup[]> {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/app-popups`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-      },
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/app-popups`, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+    },
+  });
 
   if (!response.ok) {
     throw new Error(
-      `Unable to fetch customer app popups. HTTP ${response.status}`
+      `Unable to fetch customer app popups. HTTP ${response.status}`,
     );
   }
 
@@ -309,18 +285,25 @@ export interface CustomerPromotionalBanner {
   image_url: string | null;
   is_active: boolean;
   display_order: number;
+
   start_date: string | null;
   end_date: string | null;
   created_at: string;
   updated_at: string | null;
   storage_path: string | null;
+
   customer_type: string | null;
   booking_condition: string | null;
   location_scope: string | null;
   service_scope: string | null;
   pincode_scope: string | null;
+
   offer_percentage: number | null;
   banner_type: string;
+
+  // Third-party banner support
+  banner_category: string;
+  redirect_url: string | null;
 }
 
 export async function getCustomerPromotionalBanners(): Promise<
@@ -337,21 +320,20 @@ export async function getCustomerPromotionalBanners(): Promise<
       headers: {
         Accept: "application/json",
       },
-    }
+    },
   );
 
   if (!response.ok) {
     throw new Error(
-      `Unable to fetch customer promotional banners. HTTP ${response.status}`
+      `Unable to fetch customer promotional banners. HTTP ${response.status}`,
     );
   }
 
-  const result: ApiResponse<CustomerPromotionalBanner[]> = await response.json();
+  const result: ApiResponse<CustomerPromotionalBanner[]> =
+    await response.json();
 
   if (!result.success || !Array.isArray(result.data)) {
-    throw new Error(
-      "Invalid customer promotional banners API response"
-    );
+    throw new Error("Invalid customer promotional banners API response");
   }
 
   return result.data;
@@ -366,18 +348,13 @@ export async function getAuthenticatedCustomer(): Promise<{
 
   const headers = await getAuthHeaders(true);
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/auth/me`,
-    {
-      method: "GET",
-      headers,
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/auth/me`, {
+    method: "GET",
+    headers,
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `Customer authentication failed: HTTP ${response.status}`
-    );
+    throw new Error(`Customer authentication failed: HTTP ${response.status}`);
   }
 
   const result: ApiResponse<{ user_id: string }> = await response.json();
@@ -402,18 +379,13 @@ export async function getCustomerMyBookings(): Promise<any[]> {
 
   const headers = await getAuthHeaders(true);
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/my-bookings`,
-    {
-      method: "GET",
-      headers,
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/my-bookings`, {
+    method: "GET",
+    headers,
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to fetch bookings: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to fetch bookings: HTTP ${response.status}`);
   }
 
   const result: ApiResponse<any[]> = await response.json();
@@ -434,17 +406,14 @@ export async function getCustomerProfile(): Promise<{
 
   const headers = await getAuthHeaders(true);
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/profile`,
-    {
-      method: "GET",
-      headers,
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/profile`, {
+    method: "GET",
+    headers,
+  });
 
   if (!response.ok) {
     throw new Error(
-      `Unable to fetch customer profile: HTTP ${response.status}`
+      `Unable to fetch customer profile: HTTP ${response.status}`,
     );
   }
 
@@ -473,18 +442,15 @@ export async function updateCustomerProfile(data: {
 
   const headers = await getAuthHeaders(true);
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/profile`,
-    {
-      method: "PUT",
-      headers,
-      body: JSON.stringify(data),
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/profile`, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify(data),
+  });
 
   if (!response.ok) {
     throw new Error(
-      `Unable to update customer profile: HTTP ${response.status}`
+      `Unable to update customer profile: HTTP ${response.status}`,
     );
   }
 
@@ -501,18 +467,13 @@ export async function getCustomerAddresses(): Promise<any[]> {
 
   const headers = await getAuthHeaders(true);
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/addresses`,
-    {
-      method: "GET",
-      headers,
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/addresses`, {
+    method: "GET",
+    headers,
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to fetch addresses: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to fetch addresses: HTTP ${response.status}`);
   }
 
   const result = await response.json();
@@ -534,14 +495,11 @@ export async function saveCustomerAddress(data: {
 
   const headers = await getAuthHeaders(true);
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/addresses`,
-    {
-      method: "POST",
-      headers,
-      body: JSON.stringify(data),
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/addresses`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(data),
+  });
 
   if (!response.ok) {
     let message = `Unable to save address: HTTP ${response.status}`;
@@ -569,13 +527,11 @@ export async function deleteCustomerAddress(addressId: string): Promise<any> {
     {
       method: "DELETE",
       headers,
-    }
+    },
   );
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to delete address: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to delete address: HTTP ${response.status}`);
   }
 
   return response.json();
@@ -588,18 +544,13 @@ export async function getCustomerPolicies(): Promise<any> {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/policies`,
-    {
-      method: "GET",
-      headers: { Accept: "application/json" },
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/policies`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to fetch policies: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to fetch policies: HTTP ${response.status}`);
   }
 
   const result = await response.json();
@@ -610,7 +561,7 @@ export async function getCustomerPolicies(): Promise<any> {
 
 export async function checkPincodeServiceable(
   pincode: string,
-  address?: string
+  address?: string,
 ): Promise<{ serviceable: boolean; hub: any; locations?: any[] }> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
@@ -627,9 +578,7 @@ export async function checkPincodeServiceable(
   });
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to check pincode: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to check pincode: HTTP ${response.status}`);
   }
 
   const result = await response.json();
@@ -655,12 +604,12 @@ export async function getCustomerScheduleConfig(): Promise<{
     {
       method: "GET",
       headers: { Accept: "application/json" },
-    }
+    },
   );
 
   if (!response.ok) {
     throw new Error(
-      `Unable to fetch schedule configuration: HTTP ${response.status}`
+      `Unable to fetch schedule configuration: HTTP ${response.status}`,
     );
   }
 
@@ -674,14 +623,14 @@ export async function getCustomerScheduleConfig(): Promise<{
 export async function checkScheduleCapacity(
   bookingDate: string,
   hubName: string,
-  category?: string
+  category?: string,
 ): Promise<{ staff_count: number; booked_slots: Record<string, number> }> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
 
   let url = `${API_BASE_URL}/api/v1/customer/schedule/capacity-check?booking_date=${encodeURIComponent(
-    bookingDate
+    bookingDate,
   )}&hub_name=${encodeURIComponent(hubName)}`;
   if (category) {
     url += `&category=${encodeURIComponent(category)}`;
@@ -694,7 +643,7 @@ export async function checkScheduleCapacity(
 
   if (!response.ok) {
     throw new Error(
-      `Unable to check schedule capacity: HTTP ${response.status}`
+      `Unable to check schedule capacity: HTTP ${response.status}`,
     );
   }
 
@@ -711,18 +660,13 @@ export async function getCustomerCart(): Promise<any[]> {
 
   const headers = await getAuthHeaders(true);
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/cart`,
-    {
-      method: "GET",
-      headers,
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/cart`, {
+    method: "GET",
+    headers,
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to fetch cart: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to fetch cart: HTTP ${response.status}`);
   }
 
   const result = await response.json();
@@ -742,19 +686,14 @@ export async function addCustomerCartItem(item: {
 
   const headers = await getAuthHeaders(true);
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/cart/items`,
-    {
-      method: "POST",
-      headers,
-      body: JSON.stringify(item),
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/cart/items`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(item),
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to add cart item: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to add cart item: HTTP ${response.status}`);
   }
 
   const result = await response.json();
@@ -773,13 +712,11 @@ export async function removeCustomerCartItem(serviceId: string): Promise<any> {
     {
       method: "DELETE",
       headers,
-    }
+    },
   );
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to remove cart item: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to remove cart item: HTTP ${response.status}`);
   }
 
   return response.json();
@@ -792,18 +729,13 @@ export async function clearCustomerCart(): Promise<any> {
 
   const headers = await getAuthHeaders(true);
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/customer/cart`,
-    {
-      method: "DELETE",
-      headers,
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/customer/cart`, {
+    method: "DELETE",
+    headers,
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to clear cart: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to clear cart: HTTP ${response.status}`);
   }
 
   return response.json();
@@ -814,7 +746,7 @@ export async function clearCustomerCart(): Promise<any> {
 export async function validateCustomerCoupon(
   code: string,
   phone?: string,
-  bannerId?: string
+  bannerId?: string,
 ): Promise<{
   valid: boolean;
   message: string;
@@ -839,13 +771,11 @@ export async function validateCustomerCoupon(
         phone,
         banner_id: bannerId,
       }),
-    }
+    },
   );
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to validate coupon: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to validate coupon: HTTP ${response.status}`);
   }
 
   return response.json();
@@ -863,13 +793,11 @@ export async function getMyCoupons(): Promise<any[]> {
     {
       method: "GET",
       headers,
-    }
+    },
   );
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to fetch coupons: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to fetch coupons: HTTP ${response.status}`);
   }
 
   const result = await response.json();
@@ -891,13 +819,13 @@ export async function createCustomerBooking(data: any): Promise<any> {
       method: "POST",
       headers,
       body: JSON.stringify(data),
-    }
+    },
   );
 
   if (!response.ok) {
     const errorText = await response.text();
     throw new Error(
-      `Unable to create booking: HTTP ${response.status} - ${errorText}`
+      `Unable to create booking: HTTP ${response.status} - ${errorText}`,
     );
   }
 
@@ -906,7 +834,7 @@ export async function createCustomerBooking(data: any): Promise<any> {
 }
 
 export async function getCustomerBookingDetails(
-  bookingId: string
+  bookingId: string,
 ): Promise<{ booking: any; staff?: any }> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
@@ -919,13 +847,11 @@ export async function getCustomerBookingDetails(
     {
       method: "GET",
       headers,
-    }
+    },
   );
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to fetch booking details: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to fetch booking details: HTTP ${response.status}`);
   }
 
   const result = await response.json();
@@ -937,7 +863,7 @@ export async function getCustomerBookingDetails(
 
 export async function cancelCustomerBooking(
   bookingId: string,
-  cancelReason?: string
+  cancelReason?: string,
 ): Promise<any> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
@@ -953,20 +879,18 @@ export async function cancelCustomerBooking(
       body: JSON.stringify({
         cancel_reason: cancelReason || "Customer requested cancellation",
       }),
-    }
+    },
   );
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to cancel booking: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to cancel booking: HTTP ${response.status}`);
   }
 
   return response.json();
 }
 
 export async function getCustomerBookingChecklist(
-  bookingId: string
+  bookingId: string,
 ): Promise<any[]> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
@@ -979,13 +903,11 @@ export async function getCustomerBookingChecklist(
     {
       method: "GET",
       headers,
-    }
+    },
   );
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to fetch checklist: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to fetch checklist: HTTP ${response.status}`);
   }
 
   const result = await response.json();
@@ -999,7 +921,7 @@ export async function submitCustomerBookingChecklist(
     task_title: string;
     customer_completed: boolean;
     partner_verified?: boolean;
-  }>
+  }>,
 ): Promise<any> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
@@ -1013,20 +935,18 @@ export async function submitCustomerBookingChecklist(
       method: "POST",
       headers,
       body: JSON.stringify({ items }),
-    }
+    },
   );
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to submit checklist: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to submit checklist: HTTP ${response.status}`);
   }
 
   return response.json();
 }
 
 export async function getCustomerBookingReview(
-  bookingId: string
+  bookingId: string,
 ): Promise<any> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
@@ -1039,13 +959,11 @@ export async function getCustomerBookingReview(
     {
       method: "GET",
       headers,
-    }
+    },
   );
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to fetch review: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to fetch review: HTTP ${response.status}`);
   }
 
   const result = await response.json();
@@ -1055,7 +973,7 @@ export async function getCustomerBookingReview(
 export async function submitCustomerBookingReview(
   bookingId: string,
   rating: number,
-  comment?: string
+  comment?: string,
 ): Promise<any> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
@@ -1073,7 +991,7 @@ export async function submitCustomerBookingReview(
         rating: cleanRating,
         comment: (comment || "").trim(),
       }),
-    }
+    },
   );
 
   if (!response.ok) {
@@ -1081,7 +999,10 @@ export async function submitCustomerBookingReview(
     try {
       const errJson = await response.json();
       if (errJson?.detail) {
-        errorDetail = typeof errJson.detail === "string" ? errJson.detail : JSON.stringify(errJson.detail);
+        errorDetail =
+          typeof errJson.detail === "string"
+            ? errJson.detail
+            : JSON.stringify(errJson.detail);
       }
     } catch (_) {
       try {
@@ -1094,7 +1015,6 @@ export async function submitCustomerBookingReview(
 
   return response.json();
 }
-
 
 export async function updateCustomerBookingPayment(
   bookingId: string,
@@ -1109,7 +1029,7 @@ export async function updateCustomerBookingPayment(
     remaining_amount?: number;
     payment_plan?: string;
     payment_type?: string;
-  }
+  },
 ): Promise<any> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
@@ -1123,12 +1043,12 @@ export async function updateCustomerBookingPayment(
       method: "POST",
       headers,
       body: JSON.stringify(payload),
-    }
+    },
   );
 
   if (!response.ok) {
     throw new Error(
-      `Unable to update booking payment: HTTP ${response.status}`
+      `Unable to update booking payment: HTTP ${response.status}`,
     );
   }
 
@@ -1136,7 +1056,7 @@ export async function updateCustomerBookingPayment(
 }
 
 export async function getCustomerScheduleDateBookings(
-  bookingDate: string
+  bookingDate: string,
 ): Promise<any[]> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
@@ -1149,13 +1069,11 @@ export async function getCustomerScheduleDateBookings(
       headers: {
         Accept: "application/json",
       },
-    }
+    },
   );
 
   if (!response.ok) {
-    throw new Error(
-      `Unable to fetch date bookings: HTTP ${response.status}`
-    );
+    throw new Error(`Unable to fetch date bookings: HTTP ${response.status}`);
   }
 
   const result = await response.json();
@@ -1163,7 +1081,7 @@ export async function getCustomerScheduleDateBookings(
 }
 
 export async function getCustomerHubCategoryCounts(
-  hub: string
+  hub: string,
 ): Promise<any[]> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
@@ -1176,12 +1094,12 @@ export async function getCustomerHubCategoryCounts(
       headers: {
         Accept: "application/json",
       },
-    }
+    },
   );
 
   if (!response.ok) {
     throw new Error(
-      `Unable to fetch hub category counts: HTTP ${response.status}`
+      `Unable to fetch hub category counts: HTTP ${response.status}`,
     );
   }
 
@@ -1204,12 +1122,12 @@ export async function getCustomerPromotionalBannerRelations(): Promise<{
       headers: {
         Accept: "application/json",
       },
-    }
+    },
   );
 
   if (!response.ok) {
     throw new Error(
-      `Unable to fetch promotional banner relations: HTTP ${response.status}`
+      `Unable to fetch promotional banner relations: HTTP ${response.status}`,
     );
   }
 
@@ -1217,7 +1135,9 @@ export async function getCustomerPromotionalBannerRelations(): Promise<{
   return result.data || { locations: [], services: [] };
 }
 
-export async function getCustomerConsumedPromotionalBanners(): Promise<string[]> {
+export async function getCustomerConsumedPromotionalBanners(): Promise<
+  string[]
+> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
@@ -1229,19 +1149,18 @@ export async function getCustomerConsumedPromotionalBanners(): Promise<string[]>
     {
       method: "GET",
       headers,
-    }
+    },
   );
 
   if (!response.ok) {
     throw new Error(
-      `Unable to fetch consumed promotional banners: HTTP ${response.status}`
+      `Unable to fetch consumed promotional banners: HTTP ${response.status}`,
     );
   }
 
   const result = await response.json();
   return result.data || [];
 }
-
 
 export async function validateReferralCode(code: string): Promise<{
   valid: boolean;
@@ -1258,7 +1177,7 @@ export async function validateReferralCode(code: string): Promise<{
       headers: {
         Accept: "application/json",
       },
-    }
+    },
   );
 
   if (!response.ok) {
@@ -1272,7 +1191,10 @@ export async function validateReferralCode(code: string): Promise<{
   };
 }
 
-export async function saveCustomerPushToken(token: string, platform: string = "android"): Promise<any> {
+export async function saveCustomerPushToken(
+  token: string,
+  platform: string = "android",
+): Promise<any> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
@@ -1285,7 +1207,7 @@ export async function saveCustomerPushToken(token: string, platform: string = "a
       method: "POST",
       headers,
       body: JSON.stringify({ token, platform }),
-    }
+    },
   );
 
   if (!response.ok) {
@@ -1307,7 +1229,7 @@ export async function removeCustomerPushToken(token: string): Promise<any> {
       headers: {
         Accept: "application/json",
       },
-    }
+    },
   );
 
   if (!response.ok) {
@@ -1317,7 +1239,9 @@ export async function removeCustomerPushToken(token: string): Promise<any> {
   return response.json();
 }
 
-export async function getServiceHowItWorksVideos(serviceId: string): Promise<any[]> {
+export async function getServiceHowItWorksVideos(
+  serviceId: string,
+): Promise<any[]> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
@@ -1329,7 +1253,7 @@ export async function getServiceHowItWorksVideos(serviceId: string): Promise<any
       headers: {
         Accept: "application/json",
       },
-    }
+    },
   );
 
   if (!response.ok) {
@@ -1345,10 +1269,13 @@ export async function getCustomerHubLocations(): Promise<any[]> {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/v1/customer/hubs/locations`, {
-    method: "GET",
-    headers: { Accept: "application/json" },
-  });
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/customer/hubs/locations`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    },
+  );
 
   if (!response.ok) {
     throw new Error(`Unable to fetch hub locations: HTTP ${response.status}`);
@@ -1358,32 +1285,36 @@ export async function getCustomerHubLocations(): Promise<any[]> {
   return result.data || [];
 }
 
-
 /* ================= PAYMENTS (Replaces create-razorpay-order & verify-payment edge functions) ================= */
 
 export async function createCustomerRazorpayOrder(
   amount: number,
   bookingId?: string,
-  paymentType: string = "FULL"
+  paymentType: string = "FULL",
 ): Promise<any> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
 
   const headers = await getAuthHeaders(true);
-  const response = await fetch(`${API_BASE_URL}/api/v1/customer/payments/create-order`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      amount,
-      booking_id: bookingId,
-      payment_type: paymentType,
-    }),
-  });
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/customer/payments/create-order`,
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        amount,
+        booking_id: bookingId,
+        payment_type: paymentType,
+      }),
+    },
+  );
 
   const result = await response.json();
   if (!response.ok || !result.success) {
-    throw new Error(result.detail || result.error || "Failed to create Razorpay order");
+    throw new Error(
+      result.detail || result.error || "Failed to create Razorpay order",
+    );
   }
 
   return result.data;
@@ -1403,15 +1334,20 @@ export async function verifyCustomerRazorpayPayment(payload: {
   }
 
   const headers = await getAuthHeaders(true);
-  const response = await fetch(`${API_BASE_URL}/api/v1/customer/payments/verify`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
-  });
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/customer/payments/verify`,
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    },
+  );
 
   const result = await response.json();
   if (!response.ok || !result.success) {
-    throw new Error(result.detail || result.error || "Payment verification failed");
+    throw new Error(
+      result.detail || result.error || "Payment verification failed",
+    );
   }
 
   return result;
@@ -1424,21 +1360,26 @@ export async function sendCustomerAuthOtp(phone: string): Promise<any> {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/v1/customer/auth/send-otp`, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/customer/auth/send-otp`,
+    {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ phone }),
     },
-    body: JSON.stringify({ phone }),
-  });
+  );
 
   const rawText = await response.text();
   let result: any;
   try {
     result = JSON.parse(rawText);
   } catch {
-    throw new Error(`Server returned HTTP ${response.status}. Please check backend server status.`);
+    throw new Error(
+      `Server returned HTTP ${response.status}. Please check backend server status.`,
+    );
   }
 
   if (!response.ok || !result.success) {
@@ -1448,26 +1389,34 @@ export async function sendCustomerAuthOtp(phone: string): Promise<any> {
   return result;
 }
 
-export async function verifyCustomerAuthOtp(phone: string, otp: string): Promise<any> {
+export async function verifyCustomerAuthOtp(
+  phone: string,
+  otp: string,
+): Promise<any> {
   if (!API_BASE_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/v1/customer/auth/verify-otp`, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/customer/auth/verify-otp`,
+    {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ phone, otp }),
     },
-    body: JSON.stringify({ phone, otp }),
-  });
+  );
 
   const rawText = await response.text();
   let result: any;
   try {
     result = JSON.parse(rawText);
   } catch {
-    throw new Error(`Server returned HTTP ${response.status}. Please check backend server status.`);
+    throw new Error(
+      `Server returned HTTP ${response.status}. Please check backend server status.`,
+    );
   }
 
   if (!response.ok || !result.success) {

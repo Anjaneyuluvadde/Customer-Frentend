@@ -1,20 +1,32 @@
-import React, { useState, useRef, useEffect } from "react";
-import { View, FlatList, Dimensions, StyleSheet, Animated, Pressable } from "react-native";
 import { Image } from "expo-image";
+import React, { useRef, useState } from "react";
+import {
+  Animated,
+  Dimensions,
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
 
 const { width } = Dimensions.get("window");
 
 export interface PromotionalBanner {
-  offer_percentage?: number;
-  service_scope?: string;
-  customer_type?: string;
-  pincode_scope?: string;
   id: string;
   image_url: string;
   is_active: boolean;
   display_order: number;
+
   start_date?: string | null;
   end_date?: string | null;
+
+  offer_percentage?: number;
+  service_scope?: string;
+  customer_type?: string;
+  pincode_scope?: string;
+
+  // Third-party banner fields
+  banner_category?: string | null;
+  redirect_url?: string | null;
 }
 
 interface PromotionalBannerSliderProps {
@@ -23,7 +35,11 @@ interface PromotionalBannerSliderProps {
   theme: any;
 }
 
-export default function PromotionalBannerSlider({ banners, theme, onBannerPress }: PromotionalBannerSliderProps) {
+export default function PromotionalBannerSlider({
+  banners,
+  theme,
+  onBannerPress,
+}: PromotionalBannerSliderProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
 
@@ -31,12 +47,11 @@ export default function PromotionalBannerSlider({ banners, theme, onBannerPress 
   // to ensure a perfectly consistent container height and prevent jumping.
   const [globalRatio, setGlobalRatio] = useState<number | null>(null);
 
-
   const handleOnScroll = Animated.event(
     [{ nativeEvent: { contentOffset: { x: scrollX } } }],
     {
       useNativeDriver: false,
-    }
+    },
   );
 
   const handleOnViewableItemsChanged = useRef(({ viewableItems }: any) => {
@@ -51,7 +66,7 @@ export default function PromotionalBannerSlider({ banners, theme, onBannerPress 
 
   const paddingHorizontal = 16;
   const itemWidth = width - paddingHorizontal * 2;
-  const activeRatio = globalRatio || (21 / 9);
+  const activeRatio = globalRatio || 21 / 9;
 
   if (!banners || banners.length === 0) {
     return null;
@@ -73,25 +88,50 @@ export default function PromotionalBannerSlider({ banners, theme, onBannerPress 
         removeClippedSubviews={false}
         renderItem={({ item, index }) => {
           return (
-            <View style={{ width, paddingHorizontal, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ width: itemWidth, height: itemWidth / activeRatio, borderRadius: 12, overflow: 'hidden' }}>
-                <Pressable onPress={() => { console.log("[PROMO] Banner pressed"); console.log("[PROMO] Banner ID:", item.id); console.log("[PROMO] Offer percentage:", item.offer_percentage); onBannerPress && onBannerPress(item); }} style={{ flex: 1 }}>
-                  <Image
-                  source={{ uri: item.image_url }}
-                  style={{ width: '100%', height: '100%' }}
-                  contentFit="cover"
-                  transition={300}
-                  onLoad={(e) => {
-                    // Only use the first banner's ratio to dictate the entire slider's height
-                    if (index === 0 && !globalRatio) {
-                      const imgWidth = e.source.width;
-                      const imgHeight = e.source.height;
-                      if (imgWidth && imgHeight) {
-                        setGlobalRatio(imgWidth / imgHeight);
-                      }
-                    }
+            <View
+              style={{
+                width,
+                paddingHorizontal,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <View
+                style={{
+                  width: itemWidth,
+                  height: itemWidth / activeRatio,
+                  borderRadius: 12,
+                  overflow: "hidden",
+                }}
+              >
+                <Pressable
+                  onPress={() => {
+                    console.log("[PROMO] Banner pressed");
+                    console.log("[PROMO] Banner ID:", item.id);
+                    console.log(
+                      "[PROMO] Offer percentage:",
+                      item.offer_percentage,
+                    );
+                    onBannerPress && onBannerPress(item);
                   }}
-                />
+                  style={{ flex: 1 }}
+                >
+                  <Image
+                    source={{ uri: item.image_url }}
+                    style={{ width: "100%", height: "100%" }}
+                    contentFit="cover"
+                    transition={300}
+                    onLoad={(e) => {
+                      // Only use the first banner's ratio to dictate the entire slider's height
+                      if (index === 0 && !globalRatio) {
+                        const imgWidth = e.source.width;
+                        const imgHeight = e.source.height;
+                        if (imgWidth && imgHeight) {
+                          setGlobalRatio(imgWidth / imgHeight);
+                        }
+                      }
+                    }}
+                  />
                 </Pressable>
               </View>
             </View>
@@ -154,8 +194,3 @@ const styles = StyleSheet.create({
     marginHorizontal: 4,
   },
 });
-
-
-
-
-

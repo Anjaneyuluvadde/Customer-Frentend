@@ -5841,6 +5841,7 @@ import {
   FlatList,
   ImageSourcePropType,
   InteractionManager,
+  Linking,
   Modal,
   Pressable,
   RefreshControl,
@@ -6181,6 +6182,26 @@ export default function HomeScreen({ navigation }: any) {
 
   const handleBannerPress = useCallback(
     async (banner: PromotionalBanner) => {
+      // THIRD-PARTY BANNER: Open external URL directly.
+      if (banner.banner_category?.trim().toLowerCase() === "third_party") {
+        const url = banner.redirect_url?.trim();
+
+        if (!url || !/^https?:\/\//i.test(url)) {
+          showToast("This banner link is unavailable.", "error");
+          return;
+        }
+
+        try {
+          await Linking.openURL(url);
+        } catch (error) {
+          console.error("[THIRD PARTY BANNER] Failed to open URL:", error);
+
+          showToast("Unable to open this link. Please try again.", "error");
+        }
+
+        return;
+      }
+
       console.log("[PROMO] Banner tapped");
       console.log("[PROMO] Service scope:", banner.service_scope);
 
@@ -6700,6 +6721,10 @@ export default function HomeScreen({ navigation }: any) {
           service_scope: banner.service_scope ?? undefined,
           customer_type: banner.customer_type ?? undefined,
           pincode_scope: banner.pincode_scope ?? undefined,
+
+          // Third-party banner support
+          banner_category: banner.banner_category ?? "promotional",
+          redirect_url: banner.redirect_url ?? null,
         }),
       );
     } catch (error) {
@@ -6795,7 +6820,11 @@ export default function HomeScreen({ navigation }: any) {
 
         const eligibleBanners = data.filter((banner) => {
           // 1. Hide if this user has already consumed THIS banner
-          if (consumedBannerIds.has(banner.id)) {
+
+          if (
+            banner.banner_category?.trim().toLowerCase() !== "third_party" &&
+            consumedBannerIds.has(banner.id)
+          ) {
             console.log(
               `Banner ${banner.id} hidden — already consumed by user.`,
             );
