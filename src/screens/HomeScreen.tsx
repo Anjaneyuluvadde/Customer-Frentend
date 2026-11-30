@@ -6665,9 +6665,7 @@ export default function HomeScreen({ navigation }: any) {
 
   const fetchHeroBanners = useCallback(async () => {
     const fallbackBanners: ImageSourcePropType[] = [
-      require("../../assets/images/1.png"),
-      require("../../assets/images/2.png"),
-      require("../../assets/images/3.png"),
+      require("../../assets/images/heroimg.png"),
     ];
 
     try {
@@ -6678,9 +6676,13 @@ export default function HomeScreen({ navigation }: any) {
       console.log("[CUSTOMER FASTAPI] Hero banners received:", data.length);
 
       if (data.length > 0) {
-        const bannerUrls = data.map((banner) => ({
-          uri: `${SUPABASE_URL}/storage/v1/object/public/hero-images/${banner.image_path}`,
-        }));
+        const bannerUrls = data.map((banner: any) => {
+          const path = banner.image_path || "";
+          const uri = path.startsWith("http")
+            ? path
+            : `${SUPABASE_URL}/storage/v1/object/public/hero-images/${path}`;
+          return { uri };
+        });
 
         setHeroBanners(bannerUrls);
         return;
@@ -7502,7 +7504,10 @@ export default function HomeScreen({ navigation }: any) {
         <Header />
 
         {/* 2. Hero Slider */}
-        <HomeHero onBookNow={navigateToExpressCleaning} />
+        <HomeHero
+          onBookNow={navigateToExpressCleaning}
+          heroImages={heroBanners}
+        />
 
         {/* New User Promo Banner (Matching Website Image 1) */}
         <PromotionalBannerSlider
