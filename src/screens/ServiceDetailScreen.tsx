@@ -1,8 +1,13 @@
-
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { RouteProp, useNavigation } from "@react-navigation/native";
 import { Image } from "expo-image";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   InteractionManager,
   Modal,
@@ -12,14 +17,16 @@ import {
   Share,
   StatusBar,
   Text,
-  View
+  View,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import AnimatedGradientBorder from "../components/AnimatedGradientBorder";
 import AnimatedProcessTimeline from "../components/AnimatedProcessTimeline";
 import DescriptionCard from "../components/DescriptionCard";
-import FAQAccordion from "../components/FAQAccordion";
 import ServiceHowItWorksVideos from "../components/ServiceHowItWorksVideos";
 import SimilarServices from "../components/SimilarServices";
 import WorkIncludesCard from "../components/WorkIncludesCard";
@@ -31,13 +38,16 @@ import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useBottomNavPadding } from "../hooks/useBottomNavPadding";
 import {
   getCustomerAddons,
-  getCustomerServiceDetails,
-  getCustomerServices,
   getCustomerOffers,
   getCustomerProfile,
+  getCustomerServiceDetails,
+  getCustomerServices,
 } from "../lib/customerApi";
 import { supabase } from "../lib/supabase";
-import { RootStackParamList, SelectedService } from "../navigation/AppNavigator";
+import {
+  RootStackParamList,
+  SelectedService,
+} from "../navigation/AppNavigator";
 import { COLORS } from "../theme/colors";
 import { Service } from "../types/service";
 import { getClaimedOffer } from "../utils/priceUtils";
@@ -51,8 +61,6 @@ type Props = {
 // We need a local type for the fetched service to match what we use in state
 // or we can just use the Service type if it matches well enough.
 // The Service type has optional fields, so it should be fine.
-
-
 
 type AddOn = {
   id: string;
@@ -80,17 +88,17 @@ type AddOn = {
 const parseTextList = (text: string): string[] => {
   const trimmed = text.trim();
   // Check for PostgreSQL array format: {"item1","item2"}
-  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+  if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
     return trimmed
       .slice(1, -1) // Remove outer braces
       .split(/",\s*"/)
-      .map((s) => s.replace(/^"|"$/g, '').trim())
+      .map((s) => s.replace(/^"|"$/g, "").trim())
       .filter(Boolean);
   }
   // Otherwise, split by newlines
   return trimmed
-    .replace(/\r\n/g, '\n')
-    .split('\n')
+    .replace(/\r\n/g, "\n")
+    .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
 };
@@ -107,7 +115,9 @@ export default function ServiceDetailScreen({ route }: Props) {
   const { service: paramService, serviceId } = route.params;
 
   const [service, setService] = useState<Service | null>(paramService || null);
-  const [loadingService, setLoadingService] = useState(!paramService && !!serviceId);
+  const [loadingService, setLoadingService] = useState(
+    !paramService && !!serviceId,
+  );
   const [refreshing, setRefreshing] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const addonsTouchY = useRef(0);
@@ -115,28 +125,31 @@ export default function ServiceDetailScreen({ route }: Props) {
   // const [showAddService, setShowAddService] = useState(false); // Removed as per request to replace
   const [showAddonsModal, setShowAddonsModal] = useState(false);
   const [selectedAddonDetail, setSelectedAddonDetail] = useState<AddOn | null>(
-    null
+    null,
   );
 
   const [availableServices, setAvailableServices] = useState<Service[]>([]);
-  const { cartItems: selectedServices, addService: addToGlobalCart, removeService, updateQuantity } = useBookingCart();
+  const {
+    cartItems: selectedServices,
+    addService: addToGlobalCart,
+    removeService,
+    updateQuantity,
+  } = useBookingCart();
   const [addons, setAddons] = useState<AddOn[]>([]);
   const [loadingAddons, setLoadingAddons] = useState(true);
 
   // ✅ Active offer from offers table
-  const [activeOfferPercent, setActiveOfferPercent] = useState<number | null>(null);
+  const [activeOfferPercent, setActiveOfferPercent] = useState<number | null>(
+    null,
+  );
 
   // ✅ Active FAQ State
   const [activeFaqId, setActiveFaqId] = useState<number>(1);
 
-
   /* ✅ PRICE FORMATTER */
   const formatPrice = (value: any) => {
     if (value === null || value === undefined) return "";
-    return value
-      .toString()
-      .replace(/^₹\s*/, "")
-      .replace(/,/g, "");
+    return value.toString().replace(/^₹\s*/, "").replace(/,/g, "");
   };
 
   /* ✅ Convert to "₹799" style always */
@@ -155,35 +168,37 @@ export default function ServiceDetailScreen({ route }: Props) {
     return t("serviceDetail.specialOffer");
   };
 
-
-
   /* ✅ Category-specific FAQs resolver */
   const getServiceSpecificFAQs = () => {
-    const mainServiceType = service?.service_type?.toUpperCase() || '';
-    const title = service?.title?.toUpperCase() || '';
+    const mainServiceType = service?.service_type?.toUpperCase() || "";
+    const title = service?.title?.toUpperCase() || "";
 
     if (mainServiceType.includes("BATHROOM") || title.includes("BATHROOM")) {
       return [
         {
           id: 1,
           question: "How long does bathroom cleaning take?",
-          answer: "It usually takes 1 to 1.5 hours per bathroom, depending on the size and current condition."
+          answer:
+            "It usually takes 1 to 1.5 hours per bathroom, depending on the size and current condition.",
         },
         {
           id: 2,
           question: "Do you clean wall tiles and exhaust fans?",
-          answer: "Yes, wall tile scrubbing, exhaust fan cleaning, taps descaling, and toilet sanitization are all fully included."
+          answer:
+            "Yes, wall tile scrubbing, exhaust fan cleaning, taps descaling, and toilet sanitization are all fully included.",
         },
         {
           id: 3,
           question: "Will hard water stains be completely removed?",
-          answer: "We use premium descaling agents to remove up to 90% of hard water stains from tiles, glass surfaces, and taps."
+          answer:
+            "We use premium descaling agents to remove up to 90% of hard water stains from tiles, glass surfaces, and taps.",
         },
         {
           id: 4,
           question: "Do I need to provide cleaning materials?",
-          answer: "No, our professionals bring all necessary materials, including specialized liquids and scrubs, at no extra cost."
-        }
+          answer:
+            "No, our professionals bring all necessary materials, including specialized liquids and scrubs, at no extra cost.",
+        },
       ];
     }
 
@@ -192,48 +207,61 @@ export default function ServiceDetailScreen({ route }: Props) {
         {
           id: 1,
           question: "Is chimney cleaning included in the service?",
-          answer: "Yes, kitchen deep cleaning includes chimney filter degreasing and exhaust fan cleaning."
+          answer:
+            "Yes, kitchen deep cleaning includes chimney filter degreasing and exhaust fan cleaning.",
         },
         {
           id: 2,
           question: "Will you clean inside the cabinets?",
-          answer: "We clean inside cabinets if they are emptied prior to the service. Outer surfaces are cleaned by default."
+          answer:
+            "We clean inside cabinets if they are emptied prior to the service. Outer surfaces are cleaned by default.",
         },
         {
           id: 3,
           question: "How long does kitchen deep cleaning take?",
-          answer: "A standard kitchen deep cleaning takes around 2 to 3 hours to complete thoroughly."
+          answer:
+            "A standard kitchen deep cleaning takes around 2 to 3 hours to complete thoroughly.",
         },
         {
           id: 4,
           question: "Do you remove tough oil and grease stains?",
-          answer: "Yes, we use specialized grease-dissolving agents to scrub hobs, countertops, and tiles."
-        }
+          answer:
+            "Yes, we use specialized grease-dissolving agents to scrub hobs, countertops, and tiles.",
+        },
       ];
     }
 
-    if (mainServiceType.includes("DEEP") || mainServiceType.includes("CLEANING") || title.includes("DEEP") || title.includes("CLEANING")) {
+    if (
+      mainServiceType.includes("DEEP") ||
+      mainServiceType.includes("CLEANING") ||
+      title.includes("DEEP") ||
+      title.includes("CLEANING")
+    ) {
       return [
         {
           id: 1,
           question: "What is included in Full Home Deep Cleaning?",
-          answer: "It includes deep cleaning of bedrooms, bathrooms, kitchen, balcony, windows, floor scrubbing, and dusting of all furniture."
+          answer:
+            "It includes deep cleaning of bedrooms, bathrooms, kitchen, balcony, windows, floor scrubbing, and dusting of all furniture.",
         },
         {
           id: 2,
           question: "How many professionals will come for deep cleaning?",
-          answer: "Depending on the size of your home (BHK), a team of 2 to 4 trained professionals will be assigned."
+          answer:
+            "Depending on the size of your home (BHK), a team of 2 to 4 trained professionals will be assigned.",
         },
         {
           id: 3,
           question: "How long does full home deep cleaning take?",
-          answer: "It typically takes 4 to 6 hours depending on the BHK configuration and current dirt level of the house."
+          answer:
+            "It typically takes 4 to 6 hours depending on the BHK configuration and current dirt level of the house.",
         },
         {
           id: 4,
           question: "Is sofa and carpet shampooing included?",
-          answer: "Sofa and carpet dry vacuuming is included, but shampooing is available as a separate add-on package."
-        }
+          answer:
+            "Sofa and carpet dry vacuuming is included, but shampooing is available as a separate add-on package.",
+        },
       ];
     }
 
@@ -242,23 +270,26 @@ export default function ServiceDetailScreen({ route }: Props) {
         {
           id: 1,
           question: "Will you clean the sliding glass tracks?",
-          answer: "Yes, we scrub and clean sliding tracks along with glass door panels."
+          answer:
+            "Yes, we scrub and clean sliding tracks along with glass door panels.",
         },
         {
           id: 2,
           question: "Do you remove hard water spots from balcony glass?",
-          answer: "Yes, we use special descaling solutions to clean balcony glasses and panels."
+          answer:
+            "Yes, we use special descaling solutions to clean balcony glasses and panels.",
         },
         {
           id: 3,
           question: "How long does balcony cleaning take?",
-          answer: "A typical balcony cleaning takes about 30 to 45 minutes."
+          answer: "A typical balcony cleaning takes about 30 to 45 minutes.",
         },
         {
           id: 4,
           question: "Will pigeon droppings be cleared?",
-          answer: "Yes, we scrape, scrub, and sanitize areas affected by bird droppings."
-        }
+          answer:
+            "Yes, we scrape, scrub, and sanitize areas affected by bird droppings.",
+        },
       ];
     }
 
@@ -267,169 +298,169 @@ export default function ServiceDetailScreen({ route }: Props) {
       {
         id: 1,
         question: "How long does it take for a sofa to dry after shampooing?",
-        answer: "It typically takes 3 to 5 hours to dry completely under a ceiling fan."
+        answer:
+          "It typically takes 3 to 5 hours to dry completely under a ceiling fan.",
       },
       {
         id: 2,
         question: "Are the cleaning chemicals safe for kids and pets?",
-        answer: "Yes, we use eco-friendly, non-toxic, and certified cleaning agents that are safe for everyone."
+        answer:
+          "Yes, we use eco-friendly, non-toxic, and certified cleaning agents that are safe for everyone.",
       },
       {
         id: 3,
         question: "How frequently should I get deep cleaning done?",
-        answer: "We recommend booking a deep cleaning every 6 months to maintain hygiene and fabric fresh feel."
+        answer:
+          "We recommend booking a deep cleaning every 6 months to maintain hygiene and fabric fresh feel.",
       },
       {
         id: 4,
         question: "Can I cancel or reschedule my booking?",
-        answer: "Yes, you can easily reschedule or cancel your booking for free up to 2 hours before the scheduled time slot."
-      }
+        answer:
+          "Yes, you can easily reschedule or cancel your booking for free up to 2 hours before the scheduled time slot.",
+      },
     ];
   };
-
 
   /* ================= FETCH SERVICES & ADDONS ================= */
 
   const fetchAddons = useCallback(async () => {
     setLoadingAddons(true);
     // Fetch Services (keeping existing logic though Add Another Service is removed from UI, might be useful later)
-   try {
-  const servicesData = await getCustomerServices();
+    try {
+      const servicesData = await getCustomerServices();
 
-  console.log(
-    "[CUSTOMER FASTAPI] Available services received:",
-    servicesData.length
-  );
+      console.log(
+        "[CUSTOMER FASTAPI] Available services received:",
+        servicesData.length,
+      );
 
-  setAvailableServices(servicesData);
-} catch (error) {
-  console.error(
-    "[CUSTOMER FASTAPI] Error fetching available services:",
-    error
-  );
-}
+      setAvailableServices(servicesData);
+    } catch (error) {
+      console.error(
+        "[CUSTOMER FASTAPI] Error fetching available services:",
+        error,
+      );
+    }
 
     // Fetch Add-ons (only active ones)
-    
-try {
-  console.log("[CUSTOMER FASTAPI] Add-ons request started");
-
-  const addonsData = await getCustomerAddons();
-
-  console.log(
-    "[CUSTOMER FASTAPI] Add-ons received:",
-    addonsData.length
-  );
-
-  
-setAddons(
-  addonsData.map((addon): AddOn => ({
-    ...addon,
-    duration: Number(addon.duration),
-    tax_percent:
-      addon.tax_percent == null
-        ? null
-        : Number(addon.tax_percent),
-    description: addon.description ?? undefined,
-  }))
-);
-
-} catch (error) {
-  console.error(
-    "[CUSTOMER FASTAPI] Error fetching add-ons:",
-    error
-  );
-} finally {
-  setLoadingAddons(false);
-}
-  }, []);
-
-
-const fetchServiceDetails = useCallback(async () => {
-  // A complete service object was already passed through navigation.
-  if (service || !serviceId) return;
-
-  setLoadingService(true);
-
-  try {
-    console.log(
-      "[CUSTOMER FASTAPI] Fetching service details:",
-      serviceId
-    );
-
-    const data = await getCustomerServiceDetails(serviceId);
-
-    setService(data);
-
-    console.log(
-      "[CUSTOMER FASTAPI] Service details received:",
-      data.title
-    );
-  } catch (error) {
-    console.error(
-      "[CUSTOMER FASTAPI] Error fetching service details:",
-      error
-    );
-  } finally {
-    setLoadingService(false);
-  }
-}, [service, serviceId]);
-
-
-  const fetchActiveOffer = useCallback(async (currentService: Service | null) => {
-    if (!currentService) return;
 
     try {
-      // 1. Check for valid promotional claim first
-      const claim = await getClaimedOffer();
-      if (claim && claim.source === "promotional_banner") {
-        const { data: { session } } = await supabase.auth.getSession();
-        const userId = session?.user?.id;
-        
-        if (userId && claim.userId === userId && claim.serviceId === currentService.id) {
-          let profile: any = null;
-          try {
-            const profResp = await getCustomerProfile();
-            profile = profResp?.data;
-          } catch (e) {
-            console.log("[ServiceDetail] Error fetching profile for promo check:", e);
-          }
+      console.log("[CUSTOMER FASTAPI] Add-ons request started");
 
-          if (
-            profile?.service_selected === currentService.id &&
-            profile?.promotional_banner_selected === claim.bannerId
-          ) {
-            console.log(`[PROMO] Valid claim found for ${currentService.title}, applying ${claim.offerPercentage}%`);
-            setActiveOfferPercent(claim.offerPercentage);
-            return;
-          }
-        }
-      }
+      const addonsData = await getCustomerAddons();
 
-      // 2. Fallback to generic offers
-      
-const offersData = await getCustomerOffers();
+      console.log("[CUSTOMER FASTAPI] Add-ons received:", addonsData.length);
 
-console.log(
-  "[CUSTOMER FASTAPI] Service detail offers received:",
-  offersData.length
-);
-
-const offerData = offersData.find(
-  (offer) => offer.title === currentService.title
-);
-
-
-      if (offerData && offerData.offer_percentage > 0) {
-        setActiveOfferPercent(offerData.offer_percentage);
-      } else {
-        setActiveOfferPercent(null);
-      }
-    } catch (e) {
-      console.error("[PROMO] Error checking active offer:", e);
-      setActiveOfferPercent(null);
+      setAddons(
+        addonsData.map(
+          (addon): AddOn => ({
+            ...addon,
+            duration: Number(addon.duration),
+            tax_percent:
+              addon.tax_percent == null ? null : Number(addon.tax_percent),
+            description: addon.description ?? undefined,
+          }),
+        ),
+      );
+    } catch (error) {
+      console.error("[CUSTOMER FASTAPI] Error fetching add-ons:", error);
+    } finally {
+      setLoadingAddons(false);
     }
   }, []);
+
+  const fetchServiceDetails = useCallback(async () => {
+    // A complete service object was already passed through navigation.
+    if (service || !serviceId) return;
+
+    setLoadingService(true);
+
+    try {
+      console.log("[CUSTOMER FASTAPI] Fetching service details:", serviceId);
+
+      const data = await getCustomerServiceDetails(serviceId);
+
+      setService(data);
+
+      console.log("[CUSTOMER FASTAPI] Service details received:", data.title);
+    } catch (error) {
+      console.error(
+        "[CUSTOMER FASTAPI] Error fetching service details:",
+        error,
+      );
+    } finally {
+      setLoadingService(false);
+    }
+  }, [service, serviceId]);
+
+  const fetchActiveOffer = useCallback(
+    async (currentService: Service | null) => {
+      if (!currentService) return;
+
+      try {
+        // 1. Check for valid promotional claim first
+        const claim = await getClaimedOffer();
+        if (claim && claim.source === "promotional_banner") {
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+          const userId = session?.user?.id;
+
+          if (
+            userId &&
+            claim.userId === userId &&
+            claim.serviceId === currentService.id
+          ) {
+            let profile: any = null;
+            try {
+              const profResp = await getCustomerProfile();
+              profile = profResp?.data;
+            } catch (e) {
+              console.log(
+                "[ServiceDetail] Error fetching profile for promo check:",
+                e,
+              );
+            }
+
+            if (
+              profile?.service_selected === currentService.id &&
+              profile?.promotional_banner_selected === claim.bannerId
+            ) {
+              console.log(
+                `[PROMO] Valid claim found for ${currentService.title}, applying ${claim.offerPercentage}%`,
+              );
+              setActiveOfferPercent(claim.offerPercentage);
+              return;
+            }
+          }
+        }
+
+        // 2. Fallback to generic offers
+
+        const offersData = await getCustomerOffers();
+
+        console.log(
+          "[CUSTOMER FASTAPI] Service detail offers received:",
+          offersData.length,
+        );
+
+        const offerData = offersData.find(
+          (offer) => offer.title === currentService.title,
+        );
+
+        if (offerData && offerData.offer_percentage > 0) {
+          setActiveOfferPercent(offerData.offer_percentage);
+        } else {
+          setActiveOfferPercent(null);
+        }
+      } catch (e) {
+        console.error("[PROMO] Error checking active offer:", e);
+        setActiveOfferPercent(null);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     const interactionPromise = InteractionManager.runAfterInteractions(() => {
@@ -451,7 +482,7 @@ const offerData = offersData.find(
     await Promise.all([
       fetchAddons(),
       fetchServiceDetails(),
-      fetchActiveOffer(service)
+      fetchActiveOffer(service),
     ]);
     setRefreshing(false);
   };
@@ -472,7 +503,7 @@ const offerData = offersData.find(
       effectiveDiscountPercent = activeOfferPercent;
     }
 
-    const existing = selectedServices.find(s => s.id === service.id);
+    const existing = selectedServices.find((s) => s.id === service.id);
 
     let nextServices = [...selectedServices];
 
@@ -520,7 +551,7 @@ const offerData = offersData.find(
         url: url, // iOS sometimes uses this field
       });
     } catch (error) {
-      console.log('Error sharing:', error);
+      console.log("Error sharing:", error);
     }
   };
 
@@ -530,7 +561,10 @@ const offerData = offersData.find(
 
     if (existingAddon) {
       // If already added, increment quantity (up to max_quantity)
-      const maxQty = addons.find((a) => a.id === addon.id)?.max_quantity || addon.max_quantity || 3;
+      const maxQty =
+        addons.find((a) => a.id === addon.id)?.max_quantity ||
+        addon.max_quantity ||
+        3;
       if ((existingAddon.quantity || 1) >= maxQty) {
         return;
       }
@@ -570,9 +604,9 @@ const offerData = offersData.find(
 
   // ✅ Filter addons to match the main service's service_type (case-insensitive)
   const availableAddons = useMemo(() => {
-    const mainServiceType = service?.service_type?.toUpperCase() || '';
+    const mainServiceType = service?.service_type?.toUpperCase() || "";
     return addons.filter(
-      (addon) => addon.service_type?.toUpperCase() === mainServiceType
+      (addon) => addon.service_type?.toUpperCase() === mainServiceType,
     );
   }, [addons, service]);
 
@@ -588,7 +622,7 @@ const offerData = offersData.find(
   const hasMRP =
     (service as any)?.original_price !== null &&
     (service as any)?.original_price !== undefined &&
-    Number(String((service as any)?.original_price).replace(/[^\d.]/g, '')) > 0;
+    Number(String((service as any)?.original_price).replace(/[^\d.]/g, "")) > 0;
 
   /* ================= REUSABLE PRICE ROW (EXACT LIKE SCREENSHOT) ================= */
 
@@ -683,25 +717,59 @@ const offerData = offersData.find(
 
   /* ================= UI ================= */
 
-
-
   if (!service) {
     if (loadingService) {
       return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
           <View style={{ padding: 16, marginTop: 40 }}>
-            <View style={{ height: 250, backgroundColor: theme.surfaceVariant, borderRadius: 16, marginBottom: 16 }} />
-            <View style={{ height: 32, width: '60%', backgroundColor: theme.surfaceVariant, borderRadius: 8, marginBottom: 8 }} />
-            <View style={{ height: 20, width: '40%', backgroundColor: theme.surfaceVariant, borderRadius: 4 }} />
+            <View
+              style={{
+                height: 250,
+                backgroundColor: theme.surfaceVariant,
+                borderRadius: 16,
+                marginBottom: 16,
+              }}
+            />
+            <View
+              style={{
+                height: 32,
+                width: "60%",
+                backgroundColor: theme.surfaceVariant,
+                borderRadius: 8,
+                marginBottom: 8,
+              }}
+            />
+            <View
+              style={{
+                height: 20,
+                width: "40%",
+                backgroundColor: theme.surfaceVariant,
+                borderRadius: 4,
+              }}
+            />
           </View>
         </View>
       );
     }
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }}>
-        <Text style={{ color: theme.textLight }}>{t("serviceDetail.notFound")}</Text>
-        <Pressable onPress={() => navigation.goBack()} style={{ marginTop: 20, padding: 10 }}>
-          <Text style={{ color: theme.primary }}>{t("serviceDetail.goBack")}</Text>
+      <SafeAreaView
+        style={{
+          flex: 1,
+          backgroundColor: theme.background,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <Text style={{ color: theme.textLight }}>
+          {t("serviceDetail.notFound")}
+        </Text>
+        <Pressable
+          onPress={() => navigation.goBack()}
+          style={{ marginTop: 20, padding: 10 }}
+        >
+          <Text style={{ color: theme.primary }}>
+            {t("serviceDetail.goBack")}
+          </Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -709,7 +777,11 @@ const offerData = offersData.find(
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <StatusBar translucent backgroundColor="transparent" barStyle={isDark ? "light-content" : "dark-content"} />
+      <StatusBar
+        translucent
+        backgroundColor="transparent"
+        barStyle={isDark ? "light-content" : "dark-content"}
+      />
       {insets.top > 0 && (
         <View
           style={{
@@ -759,7 +831,9 @@ const offerData = offersData.find(
             top: insets.top > 0 ? insets.top + 8 : 16,
             left: 16,
             zIndex: 10,
-            backgroundColor: isDark ? "rgba(0,0,0,0.6)" : "rgba(255, 255, 255, 0.9)",
+            backgroundColor: isDark
+              ? "rgba(0,0,0,0.6)"
+              : "rgba(255, 255, 255, 0.9)",
             width: 40,
             height: 40,
             borderRadius: 20,
@@ -772,7 +846,11 @@ const offerData = offersData.find(
             elevation: 5,
           }}
         >
-          <Ionicons name="arrow-back" size={24} color={isDark ? "#fff" : "#000"} />
+          <Ionicons
+            name="arrow-back"
+            size={24}
+            color={isDark ? "#fff" : "#000"}
+          />
         </Pressable>
 
         {/* SHARE BUTTON */}
@@ -783,7 +861,9 @@ const offerData = offersData.find(
             top: insets.top > 0 ? insets.top + 8 : 16,
             right: 16,
             zIndex: 10,
-            backgroundColor: isDark ? "rgba(0,0,0,0.6)" : "rgba(255, 255, 255, 0.9)",
+            backgroundColor: isDark
+              ? "rgba(0,0,0,0.6)"
+              : "rgba(255, 255, 255, 0.9)",
             width: 40,
             height: 40,
             borderRadius: 20,
@@ -796,7 +876,11 @@ const offerData = offersData.find(
             elevation: 5,
           }}
         >
-          <Ionicons name="share-social-outline" size={22} color={isDark ? "#fff" : "#000"} />
+          <Ionicons
+            name="share-social-outline"
+            size={22}
+            color={isDark ? "#fff" : "#000"}
+          />
         </Pressable>
 
         {/* IMAGE */}
@@ -821,10 +905,26 @@ const offerData = offersData.find(
 
           {/* ✅ Exact Price Row — uses offer-overridden values if offer is active */}
           <PriceRow
-            price={activeOfferPercent ? selectedServices[0]?.price ?? service.price : service.price}
-            original_price={activeOfferPercent ? selectedServices[0]?.original_price : (service as any)?.original_price}
-            discount_percent={activeOfferPercent ? activeOfferPercent : (service as any)?.discount_percent}
-            percentText={activeOfferPercent ? `${activeOfferPercent}% OFF` : (service as any)?.discount_label}
+            price={
+              activeOfferPercent
+                ? (selectedServices[0]?.price ?? service.price)
+                : service.price
+            }
+            original_price={
+              activeOfferPercent
+                ? selectedServices[0]?.original_price
+                : (service as any)?.original_price
+            }
+            discount_percent={
+              activeOfferPercent
+                ? activeOfferPercent
+                : (service as any)?.discount_percent
+            }
+            percentText={
+              activeOfferPercent
+                ? `${activeOfferPercent}% OFF`
+                : (service as any)?.discount_label
+            }
           />
 
           {/* ✅ BOOK NOW */}
@@ -870,11 +970,17 @@ const offerData = offersData.find(
               if (Array.isArray(service.how_it_works)) {
                 parsedHowItWorks = service.how_it_works;
               } else if (typeof service.how_it_works === "string") {
-                try { parsedHowItWorks = JSON.parse(service.how_it_works); } catch (e) { }
+                try {
+                  parsedHowItWorks = JSON.parse(service.how_it_works);
+                } catch (e) {}
               }
             }
 
-            if (parsedHowItWorks && Array.isArray(parsedHowItWorks) && parsedHowItWorks.length > 0) {
+            if (
+              parsedHowItWorks &&
+              Array.isArray(parsedHowItWorks) &&
+              parsedHowItWorks.length > 0
+            ) {
               // Use the new dynamic JSON column
               howItWorksItems = parsedHowItWorks.map((item: any) => {
                 return {
@@ -885,10 +991,10 @@ const offerData = offersData.find(
               // 2. Legacy fallback: Use work_includes
               const workIncludesLines = service.work_includes
                 ? service.work_includes
-                  .replace(/\r\n/g, "\n")
-                  .split("\n")
-                  .map((l) => l.trim())
-                  .filter(Boolean)
+                    .replace(/\r\n/g, "\n")
+                    .split("\n")
+                    .map((l) => l.trim())
+                    .filter(Boolean)
                 : [];
 
               howItWorksItems = workIncludesLines.map((line) => {
@@ -915,7 +1021,10 @@ const offerData = offersData.find(
                 </Text>
 
                 {(() => {
-                  console.log("[ServiceDetail] current service id:", service.id);
+                  console.log(
+                    "[ServiceDetail] current service id:",
+                    service.id,
+                  );
                   return null;
                 })()}
 
@@ -928,51 +1037,148 @@ const offerData = offersData.find(
 
           {/* ✅ NEW SECTIONS: Trust Building */}
           <View style={{ marginTop: 32 }}>
-
             {/* 1. Meet Our Best Cleaners */}
-            <Text style={{ fontSize: 22, fontWeight: "800", color: theme.text, marginBottom: 16 }}>
-              Meet Our Best Cleaners
+            <Text
+              style={{
+                fontSize: 22,
+                fontWeight: "800",
+                color: theme.text,
+                marginBottom: 16,
+              }}
+            >
+              Meet Our Best Service Partners
             </Text>
-            <View style={{
-              backgroundColor: theme.surface,
-              borderRadius: 16,
-              padding: 16,
-              flexDirection: 'row',
-              shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
-              borderWidth: 1, borderColor: theme.border,
-              marginBottom: 32
-            }}>
+            <View
+              style={{
+                backgroundColor: theme.surface,
+                borderRadius: 16,
+                padding: 16,
+                flexDirection: "row",
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.05,
+                shadowRadius: 8,
+                elevation: 2,
+                borderWidth: 1,
+                borderColor: theme.border,
+                marginBottom: 32,
+              }}
+            >
               <View style={{ flex: 1, paddingRight: 12 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-                  <Ionicons name="time" size={20} color={COLORS.saffron} style={{ marginRight: 8 }} />
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    marginBottom: 12,
+                  }}
+                >
+                  <Ionicons
+                    name="time"
+                    size={20}
+                    color={COLORS.saffron}
+                    style={{ marginRight: 8 }}
+                  />
                   <View>
-                    <Text style={{ fontSize: 15, fontWeight: '700', color: theme.text }}>100+ Hours</Text>
-                    <Text style={{ fontSize: 12, color: theme.textLight }}>Trained for 100+ hours</Text>
+                    <Text
+                      style={{
+                        fontSize: 15,
+                        fontWeight: "700",
+                        color: theme.text,
+                      }}
+                    >
+                      100+ Hours
+                    </Text>
+                    <Text style={{ fontSize: 12, color: theme.textLight }}>
+                      Trained for 100+ hours
+                    </Text>
                   </View>
                 </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-                  <Ionicons name="star" size={20} color={COLORS.saffron} style={{ marginRight: 8 }} />
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    marginBottom: 12,
+                  }}
+                >
+                  <Ionicons
+                    name="star"
+                    size={20}
+                    color={COLORS.saffron}
+                    style={{ marginRight: 8 }}
+                  />
                   <View>
-                    <Text style={{ fontSize: 15, fontWeight: '700', color: theme.text }}>4.8/5</Text>
-                    <Text style={{ fontSize: 12, color: theme.textLight }}>Average customer rating</Text>
+                    <Text
+                      style={{
+                        fontSize: 15,
+                        fontWeight: "700",
+                        color: theme.text,
+                      }}
+                    >
+                      4.8/5
+                    </Text>
+                    <Text style={{ fontSize: 12, color: theme.textLight }}>
+                      Average customer rating
+                    </Text>
                   </View>
                 </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-                  <Ionicons name="home" size={20} color={COLORS.saffron} style={{ marginRight: 8 }} />
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    marginBottom: 12,
+                  }}
+                >
+                  <Ionicons
+                    name="home"
+                    size={20}
+                    color={COLORS.saffron}
+                    style={{ marginRight: 8 }}
+                  />
                   <View>
-                    <Text style={{ fontSize: 15, fontWeight: '700', color: theme.text }}>10K+</Text>
-                    <Text style={{ fontSize: 12, color: theme.textLight }}>Homes served</Text>
+                    <Text
+                      style={{
+                        fontSize: 15,
+                        fontWeight: "700",
+                        color: theme.text,
+                      }}
+                    >
+                      10K+
+                    </Text>
+                    <Text style={{ fontSize: 12, color: theme.textLight }}>
+                      Homes served
+                    </Text>
                   </View>
                 </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Ionicons name="checkmark-circle" size={20} color={COLORS.saffron} style={{ marginRight: 8 }} />
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={20}
+                    color={COLORS.saffron}
+                    style={{ marginRight: 8 }}
+                  />
                   <View>
-                    <Text style={{ fontSize: 15, fontWeight: '700', color: theme.text }}>Verified</Text>
-                    <Text style={{ fontSize: 12, color: theme.textLight }}>Verified by The Neatify Team</Text>
+                    <Text
+                      style={{
+                        fontSize: 15,
+                        fontWeight: "700",
+                        color: theme.text,
+                      }}
+                    >
+                      Verified
+                    </Text>
+                    <Text style={{ fontSize: 12, color: theme.textLight }}>
+                      Verified by The Neatify Team
+                    </Text>
                   </View>
                 </View>
               </View>
-              <View style={{ width: 120, justifyContent: 'center', alignItems: 'center' }}>
+              <View
+                style={{
+                  width: 120,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
                 <Image
                   source={require("../../assets/images/heroimg.png")}
                   style={{ width: 120, height: 160 }}
@@ -985,71 +1191,196 @@ const offerData = offersData.find(
             {/* <ServiceEquipmentSection equipmentData={getEquipmentForService(service)} /> */}
 
             {/* 3. What We Need From You */}
-            <Text style={{ fontSize: 22, fontWeight: "800", color: theme.text, marginBottom: 4 }}>
+            <Text
+              style={{
+                fontSize: 22,
+                fontWeight: "800",
+                color: theme.text,
+                marginBottom: 4,
+              }}
+            >
               What We Need From You
             </Text>
-            <Text style={{ fontSize: 14, color: theme.textLight, marginBottom: 16 }}>
+            <Text
+              style={{ fontSize: 14, color: theme.textLight, marginBottom: 16 }}
+            >
               A few simple things to help us get started
             </Text>
-            <View style={{
-              backgroundColor: theme.surface,
-              borderRadius: 16,
-              padding: 16,
-              borderWidth: 1, borderColor: theme.border,
-              shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
-              marginBottom: 32
-            }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
+            <View
+              style={{
+                backgroundColor: theme.surface,
+                borderRadius: 16,
+                padding: 16,
+                borderWidth: 1,
+                borderColor: theme.border,
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.05,
+                shadowRadius: 8,
+                elevation: 2,
+                marginBottom: 32,
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  marginBottom: 16,
+                }}
+              >
                 <View style={{ marginRight: 12 }}>
-                  <MaterialCommunityIcons name="bucket-outline" size={28} color={theme.text} />
+                  <MaterialCommunityIcons
+                    name="bucket-outline"
+                    size={28}
+                    color={theme.text}
+                  />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 16, fontWeight: '700', color: theme.text }}>Bucket & Water</Text>
-                  <Text style={{ fontSize: 13, color: theme.textLight, marginTop: 2 }}>Keep sufficient water ready</Text>
+                  <Text
+                    style={{
+                      fontSize: 16,
+                      fontWeight: "700",
+                      color: theme.text,
+                    }}
+                  >
+                    Bucket & Water
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      color: theme.textLight,
+                      marginTop: 2,
+                    }}
+                  >
+                    Keep sufficient water ready
+                  </Text>
                 </View>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  marginBottom: 16,
+                }}
+              >
                 <View style={{ marginRight: 12 }}>
-                  <MaterialCommunityIcons name="power-plug-outline" size={28} color={theme.text} />
+                  <MaterialCommunityIcons
+                    name="power-plug-outline"
+                    size={28}
+                    color={theme.text}
+                  />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 16, fontWeight: '700', color: theme.text }}>Power Point</Text>
-                  <Text style={{ fontSize: 13, color: theme.textLight, marginTop: 2 }}>Provide access when needed</Text>
+                  <Text
+                    style={{
+                      fontSize: 16,
+                      fontWeight: "700",
+                      color: theme.text,
+                    }}
+                  >
+                    Power Point
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      color: theme.textLight,
+                      marginTop: 2,
+                    }}
+                  >
+                    Provide access when needed
+                  </Text>
                 </View>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <View style={{ marginRight: 12 }}>
-                  <MaterialCommunityIcons name="ladder" size={28} color={theme.text} />
+                  <MaterialCommunityIcons
+                    name="ladder"
+                    size={28}
+                    color={theme.text}
+                  />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 16, fontWeight: '700', color: theme.text }}>Ladder / Stool</Text>
-                  <Text style={{ fontSize: 13, color: theme.textLight, marginTop: 2 }}>Keep a safe one available</Text>
+                  <Text
+                    style={{
+                      fontSize: 16,
+                      fontWeight: "700",
+                      color: theme.text,
+                    }}
+                  >
+                    Ladder / Stool
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      color: theme.textLight,
+                      marginTop: 2,
+                    }}
+                  >
+                    Keep a safe one available
+                  </Text>
                 </View>
               </View>
             </View>
 
             {/* 4. Customer Rating */}
-            <Text style={{ fontSize: 22, fontWeight: "800", color: theme.text, marginBottom: 16 }}>
+            <Text
+              style={{
+                fontSize: 22,
+                fontWeight: "800",
+                color: theme.text,
+                marginBottom: 16,
+              }}
+            >
               What Our Customers Say
             </Text>
-            <View style={{
-              backgroundColor: theme.surface,
-              borderRadius: 16,
-              padding: 24,
-              alignItems: 'center',
-              borderWidth: 1, borderColor: theme.border,
-              shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
-              marginBottom: 32
-            }}>
-              <Text style={{ fontSize: 42, fontWeight: '900', color: theme.text, marginBottom: 4 }}>4.8<Text style={{ fontSize: 24, color: theme.textLight }}>/5</Text></Text>
-              <View style={{ flexDirection: 'row', marginBottom: 12 }}>
+            <View
+              style={{
+                backgroundColor: theme.surface,
+                borderRadius: 16,
+                padding: 24,
+                alignItems: "center",
+                borderWidth: 1,
+                borderColor: theme.border,
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.05,
+                shadowRadius: 8,
+                elevation: 2,
+                marginBottom: 32,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 42,
+                  fontWeight: "900",
+                  color: theme.text,
+                  marginBottom: 4,
+                }}
+              >
+                4.8
+                <Text style={{ fontSize: 24, color: theme.textLight }}>/5</Text>
+              </Text>
+              <View style={{ flexDirection: "row", marginBottom: 12 }}>
                 {[1, 2, 3, 4, 5].map((_, i) => (
-                  <Ionicons key={i} name="star" size={24} color={COLORS.saffron} style={{ marginHorizontal: 2 }} />
+                  <Ionicons
+                    key={i}
+                    name="star"
+                    size={24}
+                    color={COLORS.saffron}
+                    style={{ marginHorizontal: 2 }}
+                  />
                 ))}
               </View>
-              <Text style={{ fontSize: 14, color: theme.textLight, fontWeight: '500' }}>Based on customer reviews</Text>
+              <Text
+                style={{
+                  fontSize: 14,
+                  color: theme.textLight,
+                  fontWeight: "500",
+                }}
+              >
+                Based on customer reviews
+              </Text>
             </View>
-
           </View>
 
           {/* ✅ FAQs Section (Commented Out) */}
@@ -1116,13 +1447,29 @@ const offerData = offersData.find(
           */}
         </View>
 
-
         {/* ================= ADDONS LIST MODAL ================= */}
-        <Modal visible={showAddonsModal} transparent animationType="slide" statusBarTranslucent={true} onRequestClose={() => { setShowAddonsModal(false); }}>
-          <SafeAreaView style={{ flex: 1, backgroundColor: "transparent" }} edges={["top", "bottom"]}>
+        <Modal
+          visible={showAddonsModal}
+          transparent
+          animationType="slide"
+          statusBarTranslucent={true}
+          onRequestClose={() => {
+            setShowAddonsModal(false);
+          }}
+        >
+          <SafeAreaView
+            style={{ flex: 1, backgroundColor: "transparent" }}
+            edges={["top", "bottom"]}
+          >
             <View
-              style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", paddingHorizontal: 20, alignItems: "center", justifyContent: "center" }}
-              onTouchStart={(e) => addonsTouchY.current = e.nativeEvent.pageY}
+              style={{
+                flex: 1,
+                backgroundColor: "rgba(0,0,0,0.55)",
+                paddingHorizontal: 20,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+              onTouchStart={(e) => (addonsTouchY.current = e.nativeEvent.pageY)}
               onTouchEnd={(e) => {
                 if (e.nativeEvent.pageY - addonsTouchY.current > 80) {
                   setShowAddonsModal(false);
@@ -1135,7 +1482,15 @@ const offerData = offersData.find(
                 animationSpeed={3}
                 style={{ width: "100%", maxHeight: "85%" }}
               >
-                <View style={{ backgroundColor: theme.background, borderRadius: 20, width: "100%", maxHeight: "100%", overflow: "hidden" }}>
+                <View
+                  style={{
+                    backgroundColor: theme.background,
+                    borderRadius: 20,
+                    width: "100%",
+                    maxHeight: "100%",
+                    overflow: "hidden",
+                  }}
+                >
                   {/* Header */}
                   <View
                     style={{
@@ -1148,13 +1503,25 @@ const offerData = offersData.find(
                       borderBottomColor: theme.border,
                     }}
                   >
-                    <Text style={{ fontSize: 20, fontWeight: "800", color: theme.text }}>{t("serviceDetail.addOns")}</Text>
+                    <Text
+                      style={{
+                        fontSize: 20,
+                        fontWeight: "800",
+                        color: theme.text,
+                      }}
+                    >
+                      {t("serviceDetail.addOns")}
+                    </Text>
                     <Pressable
                       onPress={() => {
                         setShowAddonsModal(false);
                       }}
                     >
-                      <Text style={{ fontSize: 20, padding: 5, color: theme.text }}>✕</Text>
+                      <Text
+                        style={{ fontSize: 20, padding: 5, color: theme.text }}
+                      >
+                        ✕
+                      </Text>
                     </Pressable>
                   </View>
 
@@ -1166,20 +1533,30 @@ const offerData = offersData.find(
                       }
                     }}
                     onScrollEndDrag={(e) => {
-                      if (e.nativeEvent.contentOffset.y <= 0 && e.nativeEvent.velocity && e.nativeEvent.velocity.y > 1.5) {
+                      if (
+                        e.nativeEvent.contentOffset.y <= 0 &&
+                        e.nativeEvent.velocity &&
+                        e.nativeEvent.velocity.y > 1.5
+                      ) {
                         setShowAddonsModal(false);
                       }
                     }}
                     scrollEventThrottle={16}
                   >
                     {availableAddons.length === 0 ? (
-                      <Text style={{ textAlign: "center", marginTop: 20, color: theme.textLight }}>
+                      <Text
+                        style={{
+                          textAlign: "center",
+                          marginTop: 20,
+                          color: theme.textLight,
+                        }}
+                      >
                         {t("serviceDetail.noAddons")}
                       </Text>
                     ) : (
                       availableAddons.map((addon) => {
                         const isAdded = selectedServices.some(
-                          (s) => s.id === addon.id
+                          (s) => s.id === addon.id,
                         );
 
                         return (
@@ -1197,24 +1574,38 @@ const offerData = offersData.find(
                             }}
                           >
                             {/* Left Side: Image */}
-                            <View style={{ width: 100, height: 100, borderRadius: 10, overflow: 'hidden' }}>
-                              {addon.image && addon.image.trim() !== '' ? (
+                            <View
+                              style={{
+                                width: 100,
+                                height: 100,
+                                borderRadius: 10,
+                                overflow: "hidden",
+                              }}
+                            >
+                              {addon.image && addon.image.trim() !== "" ? (
                                 <Image
                                   source={{ uri: addon.image }}
-                                  style={{ width: '100%', height: '100%' }}
+                                  style={{ width: "100%", height: "100%" }}
                                   resizeMode="cover"
                                 />
                               ) : (
                                 <View
                                   style={{
-                                    width: '100%',
-                                    height: '100%',
+                                    width: "100%",
+                                    height: "100%",
                                     backgroundColor: theme.surfaceVariant,
                                     alignItems: "center",
                                     justifyContent: "center",
                                   }}
                                 >
-                                  <Text style={{ color: theme.textLight, fontSize: 10 }}>{t("serviceDetail.noImage")}</Text>
+                                  <Text
+                                    style={{
+                                      color: theme.textLight,
+                                      fontSize: 10,
+                                    }}
+                                  >
+                                    {t("serviceDetail.noImage")}
+                                  </Text>
                                 </View>
                               )}
                             </View>
@@ -1228,7 +1619,14 @@ const offerData = offersData.find(
                               }}
                             >
                               <View>
-                                <Text style={{ fontSize: 16, fontWeight: "800", color: theme.text }} numberOfLines={1}>
+                                <Text
+                                  style={{
+                                    fontSize: 16,
+                                    fontWeight: "800",
+                                    color: theme.text,
+                                  }}
+                                  numberOfLines={1}
+                                >
                                   {addon.title}
                                 </Text>
                                 <Text
@@ -1241,7 +1639,14 @@ const offerData = offersData.find(
                                   {addon.duration} mins
                                 </Text>
 
-                                <Text style={{ fontSize: 15, fontWeight: "700", color: theme.text, marginTop: 2 }}>
+                                <Text
+                                  style={{
+                                    fontSize: 15,
+                                    fontWeight: "700",
+                                    color: theme.text,
+                                    marginTop: 2,
+                                  }}
+                                >
                                   {addon.price}
                                 </Text>
                               </View>
@@ -1266,11 +1671,17 @@ const offerData = offersData.find(
                                     borderWidth: 1,
                                     borderColor: "#E5E7EB",
                                     backgroundColor: "#F9FAFB",
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
+                                    alignItems: "center",
+                                    justifyContent: "center",
                                   }}
                                 >
-                                  <Text style={{ fontSize: 13, fontWeight: "700", color: "#374151" }}>
+                                  <Text
+                                    style={{
+                                      fontSize: 13,
+                                      fontWeight: "700",
+                                      color: "#374151",
+                                    }}
+                                  >
                                     {t("schedule.view")}
                                   </Text>
                                 </Pressable>
@@ -1281,7 +1692,7 @@ const offerData = offersData.find(
                                       flex: 1.2,
                                       flexDirection: "row",
                                       alignItems: "center",
-                                      justifyContent: 'space-between',
+                                      justifyContent: "space-between",
                                       backgroundColor: theme.surfaceVariant,
                                       borderRadius: 10,
                                       paddingHorizontal: 8,
@@ -1297,13 +1708,27 @@ const offerData = offersData.find(
                                         paddingVertical: 8,
                                       }}
                                     >
-                                      <Text style={{ fontSize: 20, fontWeight: "700", color: theme.text }}>
+                                      <Text
+                                        style={{
+                                          fontSize: 20,
+                                          fontWeight: "700",
+                                          color: theme.text,
+                                        }}
+                                      >
                                         -
                                       </Text>
                                     </Pressable>
 
-                                    <Text style={{ fontSize: 16, fontWeight: "700", color: theme.text }}>
-                                      {selectedServices.find((s) => s.id === addon.id)?.quantity || 1}
+                                    <Text
+                                      style={{
+                                        fontSize: 16,
+                                        fontWeight: "700",
+                                        color: theme.text,
+                                      }}
+                                    >
+                                      {selectedServices.find(
+                                        (s) => s.id === addon.id,
+                                      )?.quantity || 1}
                                     </Text>
 
                                     <Pressable
@@ -1315,13 +1740,24 @@ const offerData = offersData.find(
                                         paddingHorizontal: 10,
                                         paddingVertical: 8,
                                       }}
-                                      disabled={(selectedServices.find((s) => s.id === addon.id)?.quantity || 1) >= (addon.max_quantity || 3)}
+                                      disabled={
+                                        (selectedServices.find(
+                                          (s) => s.id === addon.id,
+                                        )?.quantity || 1) >=
+                                        (addon.max_quantity || 3)
+                                      }
                                     >
                                       <Text
                                         style={{
                                           fontSize: 20,
                                           fontWeight: "700",
-                                          color: (selectedServices.find((s) => s.id === addon.id)?.quantity || 1) >= (addon.max_quantity || 3) ? theme.textLight : theme.text
+                                          color:
+                                            (selectedServices.find(
+                                              (s) => s.id === addon.id,
+                                            )?.quantity || 1) >=
+                                            (addon.max_quantity || 3)
+                                              ? theme.textLight
+                                              : theme.text,
                                         }}
                                       >
                                         +
@@ -1340,7 +1776,7 @@ const offerData = offersData.find(
                                       paddingVertical: 10,
                                       borderRadius: 10,
                                       alignItems: "center",
-                                      justifyContent: 'center'
+                                      justifyContent: "center",
                                     }}
                                   >
                                     <Text
@@ -1363,13 +1799,23 @@ const offerData = offersData.find(
                   </ScrollView>
 
                   {/* Continue Button */}
-                  <View style={{ padding: 16, borderTopWidth: 1, borderTopColor: theme.border }}>
+                  <View
+                    style={{
+                      padding: 16,
+                      borderTopWidth: 1,
+                      borderTopColor: theme.border,
+                    }}
+                  >
                     <Pressable
                       onPress={async () => {
-                        const isAuth = await checkAuth("schedule an appointment");
+                        const isAuth = await checkAuth(
+                          "schedule an appointment",
+                        );
                         if (isAuth) {
                           setShowAddonsModal(false);
-                          navigation.navigate("Schedule", { services: selectedServices });
+                          navigation.navigate("Schedule", {
+                            services: selectedServices,
+                          });
                         }
                       }}
                       style={{
@@ -1379,7 +1825,13 @@ const offerData = offersData.find(
                         alignItems: "center",
                       }}
                     >
-                      <Text style={{ color: "#000", fontWeight: "800", fontSize: 16 }}>
+                      <Text
+                        style={{
+                          color: "#000",
+                          fontWeight: "800",
+                          fontSize: 16,
+                        }}
+                      >
                         Continue →
                       </Text>
                     </Pressable>
@@ -1400,8 +1852,13 @@ const offerData = offersData.find(
             statusBarTranslucent={true}
           >
             <View
-              style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", padding: 10, paddingTop: insets.top + 10 }}
-              onTouchStart={(e) => addonsTouchY.current = e.nativeEvent.pageY}
+              style={{
+                flex: 1,
+                backgroundColor: "rgba(0,0,0,0.55)",
+                padding: 10,
+                paddingTop: insets.top + 10,
+              }}
+              onTouchStart={(e) => (addonsTouchY.current = e.nativeEvent.pageY)}
               onTouchEnd={(e) => {
                 if (e.nativeEvent.pageY - addonsTouchY.current > 80) {
                   setSelectedAddonDetail(null);
@@ -1414,24 +1871,39 @@ const offerData = offersData.find(
                 animationSpeed={3}
                 style={{ flex: 1 }}
               >
-                <View style={{ flex: 1, backgroundColor: theme.background, borderRadius: 20, overflow: 'hidden' }}>
+                <View
+                  style={{
+                    flex: 1,
+                    backgroundColor: theme.background,
+                    borderRadius: 20,
+                    overflow: "hidden",
+                  }}
+                >
                   {/* Close Button absolute top right */}
                   <Pressable
                     onPress={() => setSelectedAddonDetail(null)}
                     style={{
-                      position: 'absolute',
+                      position: "absolute",
                       top: 20,
                       right: 20,
                       zIndex: 10,
-                      backgroundColor: 'rgba(0,0,0,0.5)',
+                      backgroundColor: "rgba(0,0,0,0.5)",
                       borderRadius: 20,
                       width: 36,
                       height: 36,
-                      alignItems: 'center',
-                      justifyContent: 'center',
+                      alignItems: "center",
+                      justifyContent: "center",
                     }}
                   >
-                    <Text style={{ color: '#fff', fontSize: 16, fontWeight: 'bold' }}>✕</Text>
+                    <Text
+                      style={{
+                        color: "#fff",
+                        fontSize: 16,
+                        fontWeight: "bold",
+                      }}
+                    >
+                      ✕
+                    </Text>
                   </Pressable>
 
                   <ScrollView
@@ -1445,17 +1917,26 @@ const offerData = offersData.find(
                       }
                     }}
                     onScrollEndDrag={(e) => {
-                      if (e.nativeEvent.contentOffset.y <= 0 && e.nativeEvent.velocity && e.nativeEvent.velocity.y > 1.5) {
+                      if (
+                        e.nativeEvent.contentOffset.y <= 0 &&
+                        e.nativeEvent.velocity &&
+                        e.nativeEvent.velocity.y > 1.5
+                      ) {
                         setSelectedAddonDetail(null);
                       }
                     }}
                   >
                     {/* Full Image */}
                     <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
-                      {selectedAddonDetail.image && selectedAddonDetail.image.trim() !== '' ? (
+                      {selectedAddonDetail.image &&
+                      selectedAddonDetail.image.trim() !== "" ? (
                         <Image
                           source={{ uri: selectedAddonDetail.image }}
-                          style={{ width: "100%", height: 280, borderRadius: 16 }}
+                          style={{
+                            width: "100%",
+                            height: 280,
+                            borderRadius: 16,
+                          }}
                           resizeMode="cover"
                         />
                       ) : (
@@ -1469,44 +1950,145 @@ const offerData = offersData.find(
                             borderRadius: 16,
                           }}
                         >
-                          <Text style={{ color: theme.textLight }}>{t("serviceDetail.noImage")}</Text>
+                          <Text style={{ color: theme.textLight }}>
+                            {t("serviceDetail.noImage")}
+                          </Text>
                         </View>
                       )}
                     </View>
 
                     <View style={{ padding: 20 }}>
-                      <Text style={{ fontSize: 24, fontWeight: "800", color: theme.text }}>{selectedAddonDetail.title}</Text>
-                      <Text style={{ fontSize: 14, color: theme.textLight, marginTop: 4 }}>{selectedAddonDetail.duration} mins • {selectedAddonDetail.service_type || 'Add-on'}</Text>
+                      <Text
+                        style={{
+                          fontSize: 24,
+                          fontWeight: "800",
+                          color: theme.text,
+                        }}
+                      >
+                        {selectedAddonDetail.title}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 14,
+                          color: theme.textLight,
+                          marginTop: 4,
+                        }}
+                      >
+                        {selectedAddonDetail.duration} mins •{" "}
+                        {selectedAddonDetail.service_type || "Add-on"}
+                      </Text>
 
                       {/* Description */}
                       {selectedAddonDetail.description && (
                         <>
-                          <Text style={{ fontSize: 18, fontWeight: "700", marginTop: 24, color: theme.text }}>Description</Text>
-                          <Text style={{ fontSize: 15, lineHeight: 22, marginTop: 8, color: theme.text }}>{selectedAddonDetail.description}</Text>
+                          <Text
+                            style={{
+                              fontSize: 18,
+                              fontWeight: "700",
+                              marginTop: 24,
+                              color: theme.text,
+                            }}
+                          >
+                            Description
+                          </Text>
+                          <Text
+                            style={{
+                              fontSize: 15,
+                              lineHeight: 22,
+                              marginTop: 8,
+                              color: theme.text,
+                            }}
+                          >
+                            {selectedAddonDetail.description}
+                          </Text>
                         </>
                       )}
 
                       {/* Work Includes */}
-                      {selectedAddonDetail.work_includes && selectedAddonDetail.work_includes.trim() ? (
+                      {selectedAddonDetail.work_includes &&
+                      selectedAddonDetail.work_includes.trim() ? (
                         <>
-                          <Text style={{ fontSize: 18, fontWeight: "700", marginTop: 24, color: COLORS.saffron }}>Work Includes</Text>
-                          {parseTextList(selectedAddonDetail.work_includes).map((line, idx) => (
-                            <View key={idx} style={{ flexDirection: "row", marginTop: 8 }}>
-                              <Text style={{ marginRight: 8, fontSize: 15, color: theme.text }}>•</Text>
-                              <Text style={{ fontSize: 15, flex: 1, lineHeight: 22, color: theme.text }}>{line}</Text>
-                            </View>
-                          ))}
+                          <Text
+                            style={{
+                              fontSize: 18,
+                              fontWeight: "700",
+                              marginTop: 24,
+                              color: COLORS.saffron,
+                            }}
+                          >
+                            Work Includes
+                          </Text>
+                          {parseTextList(selectedAddonDetail.work_includes).map(
+                            (line, idx) => (
+                              <View
+                                key={idx}
+                                style={{ flexDirection: "row", marginTop: 8 }}
+                              >
+                                <Text
+                                  style={{
+                                    marginRight: 8,
+                                    fontSize: 15,
+                                    color: theme.text,
+                                  }}
+                                >
+                                  •
+                                </Text>
+                                <Text
+                                  style={{
+                                    fontSize: 15,
+                                    flex: 1,
+                                    lineHeight: 22,
+                                    color: theme.text,
+                                  }}
+                                >
+                                  {line}
+                                </Text>
+                              </View>
+                            ),
+                          )}
                         </>
                       ) : null}
 
                       {/* Work Not Includes */}
-                      {selectedAddonDetail.work_not_included && selectedAddonDetail.work_not_included.trim() ? (
+                      {selectedAddonDetail.work_not_included &&
+                      selectedAddonDetail.work_not_included.trim() ? (
                         <>
-                          <Text style={{ fontSize: 18, fontWeight: "700", marginTop: 24, color: "#D32F2F" }}>Work Not Includes</Text>
-                          {parseTextList(selectedAddonDetail.work_not_included).map((line, idx) => (
-                            <View key={idx} style={{ flexDirection: "row", marginTop: 8 }}>
-                              <Text style={{ marginRight: 8, fontSize: 15, color: theme.textLight }}>•</Text>
-                              <Text style={{ fontSize: 15, flex: 1, lineHeight: 22, color: theme.textLight }}>{line}</Text>
+                          <Text
+                            style={{
+                              fontSize: 18,
+                              fontWeight: "700",
+                              marginTop: 24,
+                              color: "#D32F2F",
+                            }}
+                          >
+                            Work Not Includes
+                          </Text>
+                          {parseTextList(
+                            selectedAddonDetail.work_not_included,
+                          ).map((line, idx) => (
+                            <View
+                              key={idx}
+                              style={{ flexDirection: "row", marginTop: 8 }}
+                            >
+                              <Text
+                                style={{
+                                  marginRight: 8,
+                                  fontSize: 15,
+                                  color: theme.textLight,
+                                }}
+                              >
+                                •
+                              </Text>
+                              <Text
+                                style={{
+                                  fontSize: 15,
+                                  flex: 1,
+                                  lineHeight: 22,
+                                  color: theme.textLight,
+                                }}
+                              >
+                                {line}
+                              </Text>
                             </View>
                           ))}
                         </>
@@ -1515,13 +2097,15 @@ const offerData = offersData.find(
                   </ScrollView>
 
                   {/* Pinned Bottom Area: Price and Add Button */}
-                  <View style={{
-                    padding: 20,
-                    paddingBottom: Math.max(insets.bottom, 20),
-                    borderTopWidth: 1,
-                    borderTopColor: theme.border,
-                    backgroundColor: theme.background
-                  }}>
+                  <View
+                    style={{
+                      padding: 20,
+                      paddingBottom: Math.max(insets.bottom, 20),
+                      borderTopWidth: 1,
+                      borderTopColor: theme.border,
+                      backgroundColor: theme.background,
+                    }}
+                  >
                     <PriceRow
                       price={selectedAddonDetail.price}
                       original_price={selectedAddonDetail.original_price}
@@ -1530,7 +2114,7 @@ const offerData = offersData.find(
 
                     {/* Action Button */}
                     {selectedServices.find(
-                      (s) => s.id === selectedAddonDetail.id
+                      (s) => s.id === selectedAddonDetail.id,
                     ) ? (
                       <View
                         style={{
@@ -1551,13 +2135,27 @@ const offerData = offersData.find(
                             paddingVertical: 8,
                           }}
                         >
-                          <Text style={{ fontSize: 24, fontWeight: "700", color: theme.text }}>
+                          <Text
+                            style={{
+                              fontSize: 24,
+                              fontWeight: "700",
+                              color: theme.text,
+                            }}
+                          >
                             -
                           </Text>
                         </Pressable>
 
-                        <Text style={{ fontSize: 18, fontWeight: "700", color: theme.text }}>
-                          {selectedServices.find((s) => s.id === selectedAddonDetail.id)?.quantity || 1}
+                        <Text
+                          style={{
+                            fontSize: 18,
+                            fontWeight: "700",
+                            color: theme.text,
+                          }}
+                        >
+                          {selectedServices.find(
+                            (s) => s.id === selectedAddonDetail.id,
+                          )?.quantity || 1}
                         </Text>
 
                         <Pressable
@@ -1566,13 +2164,24 @@ const offerData = offersData.find(
                             paddingHorizontal: 20,
                             paddingVertical: 8,
                           }}
-                          disabled={(selectedServices.find((s) => s.id === selectedAddonDetail.id)?.quantity || 1) >= (selectedAddonDetail.max_quantity || 3)}
+                          disabled={
+                            (selectedServices.find(
+                              (s) => s.id === selectedAddonDetail.id,
+                            )?.quantity || 1) >=
+                            (selectedAddonDetail.max_quantity || 3)
+                          }
                         >
                           <Text
                             style={{
                               fontSize: 24,
                               fontWeight: "700",
-                              color: (selectedServices.find((s) => s.id === selectedAddonDetail.id)?.quantity || 1) >= (selectedAddonDetail.max_quantity || 3) ? theme.textLight : theme.text
+                              color:
+                                (selectedServices.find(
+                                  (s) => s.id === selectedAddonDetail.id,
+                                )?.quantity || 1) >=
+                                (selectedAddonDetail.max_quantity || 3)
+                                  ? theme.textLight
+                                  : theme.text,
                             }}
                           >
                             +
@@ -1607,9 +2216,7 @@ const offerData = offersData.find(
             </View>
           </Modal>
         )}
-
       </ScrollView>
     </View>
   );
 }
-

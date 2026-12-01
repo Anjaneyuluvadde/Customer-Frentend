@@ -1,4 +1,8 @@
-import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "../lib/customerApi";
+import {
+  getCustomerProfile,
+  sendCustomerAuthOtp,
+  verifyCustomerAuthOtp,
+} from "../lib/customerApi";
 // import { Ionicons } from "@expo/vector-icons";
 // import { useNavigation } from "@react-navigation/native";
 // import { Image } from "expo-image";
@@ -330,7 +334,7 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 //                   }
 //                 />
 //                 {authMode === 'login' && (
-//                   <TouchableOpacity 
+//                   <TouchableOpacity
 //                     style={{ alignSelf: "flex-end", marginTop: 8 }}
 //                     onPress={() => navigation.navigate("ResetPassword")}
 //                   >
@@ -393,7 +397,7 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 //                     <View style={{ flex: 1, height: 1, backgroundColor: "#E5E5E5" }} />
 //                   </View>
 
-//                   <Pressable 
+//                   <Pressable
 //                     onPress={async () => {
 //                       try {
 //                         setLoading(true);
@@ -404,14 +408,14 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 //                       } finally {
 //                         setLoading(false);
 //                       }
-//                     }} 
+//                     }}
 //                     disabled={loading}
 //                   >
 //                     <View style={styles.googleBtn}>
-//                       <Image 
-//                         source={{ uri: "https://developers.google.com/identity/images/g-logo.png" }} 
-//                         style={{ width: 22, height: 22, marginRight: 10 }} 
-//                         contentFit="contain" 
+//                       <Image
+//                         source={{ uri: "https://developers.google.com/identity/images/g-logo.png" }}
+//                         style={{ width: 22, height: 22, marginRight: 10 }}
+//                         contentFit="contain"
 //                       />
 //                       <Text style={styles.googleBtnText}>Continue with Google</Text>
 //                     </View>
@@ -618,27 +622,6 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 //   },
 // });
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // import { Ionicons } from "@expo/vector-icons";
 // import { useNavigation } from "@react-navigation/native";
 // import { Image } from "expo-image";
@@ -970,7 +953,7 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 //                   }
 //                 />
 //                 {authMode === 'login' && (
-//                   <TouchableOpacity 
+//                   <TouchableOpacity
 //                     style={{ alignSelf: "flex-end", marginTop: 8 }}
 //                     onPress={() => navigation.navigate("ResetPassword")}
 //                   >
@@ -1033,7 +1016,7 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 //                     <View style={{ flex: 1, height: 1, backgroundColor: "#E5E5E5" }} />
 //                   </View>
 
-//                   <Pressable 
+//                   <Pressable
 //                     onPress={async () => {
 //                       try {
 //                         setLoading(true);
@@ -1044,14 +1027,14 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 //                       } finally {
 //                         setLoading(false);
 //                       }
-//                     }} 
+//                     }}
 //                     disabled={loading}
 //                   >
 //                     <View style={styles.googleBtn}>
-//                       <Image 
-//                         source={{ uri: "https://developers.google.com/identity/images/g-logo.png" }} 
-//                         style={{ width: 22, height: 22, marginRight: 10 }} 
-//                         contentFit="contain" 
+//                       <Image
+//                         source={{ uri: "https://developers.google.com/identity/images/g-logo.png" }}
+//                         style={{ width: 22, height: 22, marginRight: 10 }}
+//                         contentFit="contain"
 //                       />
 //                       <Text style={styles.googleBtnText}>Continue with Google</Text>
 //                     </View>
@@ -1284,7 +1267,6 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 // //   },
 // // });
 
-
 // linkText: {
 //   fontWeight: "800",
 //   color: COLORS.saffron,
@@ -1331,24 +1313,6 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 //   marginTop: 28,
 // },
 // });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // import { Ionicons } from "@expo/vector-icons";
 // import { useNavigation } from "@react-navigation/native";
@@ -1576,7 +1540,6 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 //           // });
 
 //           await new Promise(resolve => setTimeout(resolve, 1500));
-
 
 //           await checkProfileAndNavigate(
 //             data.user.id,
@@ -2061,7 +2024,6 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 //   //   },
 //   // });
 
-
 //   linkText: {
 //     fontWeight: "800",
 //     color: COLORS.saffron,
@@ -2108,25 +2070,6 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 //     marginTop: 28,
 //   },
 // });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // import { Ionicons } from "@expo/vector-icons";
 // import { useNavigation } from "@react-navigation/native";
@@ -2526,8 +2469,6 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 //   poweredByText: { fontSize: 13, color: "#999", textAlign: "center", marginTop: 28 },
 // });
 
-
-
 // import { Ionicons } from "@expo/vector-icons";
 // import { useNavigation } from "@react-navigation/native";
 // import { Image } from "expo-image";
@@ -2916,8 +2857,6 @@ import { getCustomerProfile, sendCustomerAuthOtp, verifyCustomerAuthOtp } from "
 //   poweredByText: { fontSize: 13, color: "#999", textAlign: "center", marginTop: 28 },
 // });
 
-
-
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { Image } from "expo-image";
@@ -2936,7 +2875,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  useWindowDimensions
+  useWindowDimensions,
 } from "react-native";
 import Animated, {
   FadeInDown,
@@ -2946,9 +2885,12 @@ import Animated, {
   withRepeat,
   withSequence,
   withSpring,
-  withTiming
+  withTiming,
 } from "react-native-reanimated";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import NeatifyLogo from "../../assets/images/neatifylogo.png";
 import PrivacyModal from "../components/PrivacyModal";
@@ -3011,7 +2953,10 @@ export default function LoginScreen(props: any) {
   const handleSendOTP = async () => {
     const cleanNumber = phoneNumber.replace(/\D/g, "");
     if (cleanNumber.length !== 10) {
-      Alert.alert("Invalid Number", "Please enter a valid 10-digit mobile number.");
+      Alert.alert(
+        "Invalid Number",
+        "Please enter a valid 10-digit mobile number.",
+      );
       return;
     }
 
@@ -3025,7 +2970,6 @@ export default function LoginScreen(props: any) {
 
       showToast("OTP Sent Successfully!");
       setOtpSent(true);
-
     } catch (err: any) {
       console.error("[AUTH] Send OTP Error:", err);
       Alert.alert("Error Sending OTP", err.message);
@@ -3038,7 +2982,10 @@ export default function LoginScreen(props: any) {
   // 2. Verify OTP and Route
   const handleVerifyOTP = async () => {
     if (!otp.trim() || otp.length < 6) {
-      Alert.alert("Invalid OTP", "Please enter the 6-digit OTP sent to your phone.");
+      Alert.alert(
+        "Invalid OTP",
+        "Please enter the 6-digit OTP sent to your phone.",
+      );
       return;
     }
 
@@ -3084,13 +3031,12 @@ export default function LoginScreen(props: any) {
         } else {
           navigation.navigate("CompleteProfile", {
             userId: data.user.id,
-            userPhone: formattedPhone
+            userPhone: formattedPhone,
           });
         }
       } else {
         throw new Error("Failed to establish secure session.");
       }
-
     } catch (err: any) {
       console.error("[AUTH] Verify OTP Error:", err);
       Alert.alert("Verification Failed", err.message);
@@ -3106,17 +3052,28 @@ export default function LoginScreen(props: any) {
 
   useEffect(() => {
     characterBob.value = withRepeat(
-      withSequence(withTiming(-10, { duration: 1800 }), withTiming(0, { duration: 1800 })),
+      withSequence(
+        withTiming(-10, { duration: 1800 }),
+        withTiming(0, { duration: 1800 }),
+      ),
       -1,
-      true
+      true,
     );
   }, []);
 
-  const characterAnimatedStyle = useAnimatedStyle(() => ({ transform: [{ translateY: characterBob.value }] }));
-  const buttonAnimatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: buttonScale.value }] }));
+  const characterAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: characterBob.value }],
+  }));
+  const buttonAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: buttonScale.value }],
+  }));
 
-  const handlePressIn = () => { buttonScale.value = withSpring(0.96); };
-  const handlePressOut = () => { buttonScale.value = withSpring(1); };
+  const handlePressIn = () => {
+    buttonScale.value = withSpring(0.96);
+  };
+  const handlePressOut = () => {
+    buttonScale.value = withSpring(1);
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#FDFDFD" }}>
@@ -3144,28 +3101,64 @@ export default function LoginScreen(props: any) {
         </TouchableOpacity>
       ) : null}
 
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={{ flex: 1 }}
+      >
         <ScrollView
-          contentContainerStyle={[styles.scrollContainer, isDesktop && { flexDirection: "row", alignItems: "center", justifyContent: "center" }]}
+          contentContainerStyle={[
+            styles.scrollContainer,
+            isDesktop && {
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+            },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={[isDesktop ? styles.desktopCharacterContainer : styles.mobileCharacterContainer]}>
+          <View
+            style={[
+              isDesktop
+                ? styles.desktopCharacterContainer
+                : styles.mobileCharacterContainer,
+            ]}
+          >
             <Animated.View style={characterAnimatedStyle}>
-              <Image source={require("../../assets/images/heroimg.png")} style={isDesktop ? styles.desktopCharacterImage : styles.mobileCharacterImage} contentFit="contain" />
+              <Image
+                source={require("../../assets/images/loginscreencleaner.png")}
+                style={
+                  isDesktop
+                    ? styles.desktopCharacterImage
+                    : styles.mobileCharacterImage
+                }
+                contentFit="contain"
+              />
             </Animated.View>
           </View>
 
-          <Animated.View entering={FadeInUp.duration(600).delay(100)} style={[styles.formContainer, isDesktop && styles.desktopFormContainer]}>
+          <Animated.View
+            entering={FadeInUp.duration(600).delay(100)}
+            style={[
+              styles.formContainer,
+              isDesktop && styles.desktopFormContainer,
+            ]}
+          >
             <View style={styles.header}>
-              <Image source={NeatifyLogo} style={styles.logo} contentFit="contain" />
-              <Text style={styles.subtitle}>Welcome to The Neatify Team! Ready for a sparkling clean home?</Text>
+              <Image
+                source={NeatifyLogo}
+                style={styles.logo}
+                contentFit="contain"
+              />
+              <Text style={styles.subtitle}>
+                Welcome to The Neatify Team! Your Home, Your Needs, Our
+                Responsibility.
+              </Text>
             </View>
 
             <View style={styles.form}>
               {!otpSent ? (
                 <Animated.View entering={FadeInDown.duration(400)}>
-
                   {/* NEW 2-PART MOBILE INPUT UI */}
                   <View style={{ flexDirection: "row", gap: 12 }}>
                     <View style={styles.iconBox}>
@@ -3181,21 +3174,38 @@ export default function LoginScreen(props: any) {
                       maxLength={10}
                     />
                   </View>
-
                 </Animated.View>
               ) : (
                 <Animated.View entering={FadeInDown.duration(400)}>
-                  <Text style={{ textAlign: 'center', marginBottom: 12, color: '#555', fontSize: 14 }}>
+                  <Text
+                    style={{
+                      textAlign: "center",
+                      marginBottom: 12,
+                      color: "#555",
+                      fontSize: 14,
+                    }}
+                  >
                     Enter the 6-digit OTP sent to +91 {phoneNumber}
                   </Text>
 
                   {/* NEW 6-BOX OTP UI */}
-                  <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      gap: 8,
+                    }}
+                  >
                     {otpArray.map((digit, index) => (
                       <TextInput
                         key={index}
-                        ref={(ref) => { otpRefs.current[index] = ref; }} // <--- Added curly braces here
-                        style={[styles.otpBox, digit ? { borderColor: COLORS.saffron } : {}]}
+                        ref={(ref) => {
+                          otpRefs.current[index] = ref;
+                        }} // <--- Added curly braces here
+                        style={[
+                          styles.otpBox,
+                          digit ? { borderColor: COLORS.saffron } : {},
+                        ]}
                         value={digit}
                         onChangeText={(val) => handleOtpChange(val, index)}
                         onKeyPress={(e) => handleOtpKeyPress(e, index)}
@@ -3205,16 +3215,23 @@ export default function LoginScreen(props: any) {
                       />
                     ))}
                   </View>
-
                 </Animated.View>
               )}
 
-              <Pressable onPressIn={handlePressIn} onPressOut={handlePressOut} onPress={!otpSent ? handleSendOTP : handleVerifyOTP} disabled={loading} style={{ marginTop: 24 }}>
+              <Pressable
+                onPressIn={handlePressIn}
+                onPressOut={handlePressOut}
+                onPress={!otpSent ? handleSendOTP : handleVerifyOTP}
+                disabled={loading}
+                style={{ marginTop: 24 }}
+              >
                 <Animated.View style={[styles.primaryBtn, buttonAnimatedStyle]}>
                   {loading ? (
                     <ActivityIndicator color="#111" />
                   ) : (
-                    <Text style={styles.primaryText}>{!otpSent ? 'Send OTP' : 'Verify & Login'}</Text>
+                    <Text style={styles.primaryText}>
+                      {!otpSent ? "Send OTP" : "Verify & Login"}
+                    </Text>
                   )}
                 </Animated.View>
               </Pressable>
@@ -3267,43 +3284,124 @@ export default function LoginScreen(props: any) {
               )} */}
 
               <View style={styles.policyFooter}>
-                <Text style={styles.policyContinueText}>By continuing, you agree to our</Text>
+                <Text style={styles.policyContinueText}>
+                  By continuing, you agree to our
+                </Text>
                 <View style={styles.policyLinksRow}>
-                  <TouchableOpacity onPress={() => setShowTermsModal(true)}><Text style={styles.policyLink}>Terms & Conditions</Text></TouchableOpacity>
+                  <TouchableOpacity onPress={() => setShowTermsModal(true)}>
+                    <Text style={styles.policyLink}>Terms & Conditions</Text>
+                  </TouchableOpacity>
                   <Text style={styles.policySeparator}>|</Text>
-                  <TouchableOpacity onPress={() => setShowPrivacyModal(true)}><Text style={styles.policyLink}>Privacy Policy</Text></TouchableOpacity>
+                  <TouchableOpacity onPress={() => setShowPrivacyModal(true)}>
+                    <Text style={styles.policyLink}>Privacy Policy</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
-
             </View>
           </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <TermsModal visible={showTermsModal} onClose={() => setShowTermsModal(false)} />
-      <PrivacyModal visible={showPrivacyModal} onClose={() => setShowPrivacyModal(false)} />
+      <TermsModal
+        visible={showTermsModal}
+        onClose={() => setShowTermsModal(false)}
+      />
+      <PrivacyModal
+        visible={showPrivacyModal}
+        onClose={() => setShowPrivacyModal(false)}
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  bgCircleTop: { position: "absolute", width: 300, height: 300, borderRadius: 150, backgroundColor: COLORS.saffron + "15", top: -100, right: -100 },
-  bgCircleBottom: { position: "absolute", width: 400, height: 400, borderRadius: 200, backgroundColor: COLORS.saffron + "10", bottom: -150, left: -150 },
+  bgCircleTop: {
+    position: "absolute",
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+    backgroundColor: COLORS.saffron + "15",
+    top: -100,
+    right: -100,
+  },
+  bgCircleBottom: {
+    position: "absolute",
+    width: 400,
+    height: 400,
+    borderRadius: 200,
+    backgroundColor: COLORS.saffron + "10",
+    bottom: -150,
+    left: -150,
+  },
 
   // PUSHED FORM DOWN BY INCREASING PADDING TOP
-  scrollContainer: { flexGrow: 1, paddingHorizontal: "5%", paddingTop: 80, paddingBottom: 40 },
-  backBtn: { position: "absolute", left: 16, zIndex: 100, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "#FFF", shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 6, elevation: 3 },
+  scrollContainer: {
+    flexGrow: 1,
+    paddingHorizontal: "5%",
+    paddingTop: 80,
+    paddingBottom: 40,
+  },
+  backBtn: {
+    position: "absolute",
+    left: 16,
+    zIndex: 100,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFF",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 3,
+  },
 
   // ADJUSTED MARGINS TO REDUCE OVERLAP WITH THE FORM BOX
-  mobileCharacterContainer: { alignItems: "center", justifyContent: "center", marginBottom: -20, marginTop: 10, zIndex: 1 },
-  desktopCharacterContainer: { flex: 1, alignItems: "center", justifyContent: "center", padding: 40 },
+  mobileCharacterContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: -20,
+    marginTop: 10,
+    zIndex: 1,
+  },
+  desktopCharacterContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 40,
+  },
   mobileCharacterImage: { width: 180, height: 160 },
   desktopCharacterImage: { width: "100%", height: 500, maxWidth: 450 },
-  formContainer: { backgroundColor: "#FFFFFF", borderRadius: 24, padding: 20, paddingTop: 24, paddingBottom: 28, shadowColor: "#000", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 24, elevation: 8, zIndex: 2 },
+  formContainer: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 24,
+    padding: 20,
+    paddingTop: 24,
+    paddingBottom: 28,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 8,
+    zIndex: 2,
+  },
   desktopFormContainer: { flex: 1, maxWidth: 500, marginVertical: 40 },
   header: { marginBottom: 20, alignItems: "center" },
   logo: { width: 130, height: 38, marginBottom: 16 },
-  subtitle: { color: "#111", fontSize: 16, fontFamily: Platform.OS === 'android' ? 'sans-serif-rounded' : 'Arial Rounded MT Bold', fontWeight: Platform.OS === 'android' ? 'normal' : '700', lineHeight: 22, textAlign: "center", paddingHorizontal: 8 },
+  subtitle: {
+    color: "#111",
+    fontSize: 16,
+    fontFamily:
+      Platform.OS === "android"
+        ? "sans-serif-rounded"
+        : "Arial Rounded MT Bold",
+    fontWeight: Platform.OS === "android" ? "normal" : "700",
+    lineHeight: 22,
+    textAlign: "center",
+    paddingHorizontal: 8,
+  },
   form: { gap: 12 },
 
   // NEW STYLES FOR SEPARATED PHONE INPUT
@@ -3344,13 +3442,58 @@ const styles = StyleSheet.create({
     color: "#111",
   },
 
-  primaryBtn: { backgroundColor: COLORS.saffron, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center", marginTop: 4, shadowColor: COLORS.saffron, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 4 },
-  primaryText: { color: "#111", fontWeight: "800", fontSize: 15, letterSpacing: 0.5 },
-  googleBtn: { backgroundColor: "#FFFFFF", height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: "#E5E5E5", flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  primaryBtn: {
+    backgroundColor: COLORS.saffron,
+    height: 52,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4,
+    shadowColor: COLORS.saffron,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  primaryText: {
+    color: "#111",
+    fontWeight: "800",
+    fontSize: 15,
+    letterSpacing: 0.5,
+  },
+  googleBtn: {
+    backgroundColor: "#FFFFFF",
+    height: 52,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: "#E5E5E5",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   googleBtnText: { color: "#333", fontWeight: "700", fontSize: 15 },
-  policyFooter: { alignItems: "center", marginTop: 24, paddingHorizontal: 10, paddingBottom: 10 },
-  policyContinueText: { fontSize: 14, color: "#777", textAlign: "center", marginBottom: 4 },
-  policyLinksRow: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
-  policyLink: { fontSize: 15, fontWeight: "700", color: "#222", textDecorationLine: "underline" },
+  policyFooter: {
+    alignItems: "center",
+    marginTop: 24,
+    paddingHorizontal: 10,
+    paddingBottom: 10,
+  },
+  policyContinueText: {
+    fontSize: 14,
+    color: "#777",
+    textAlign: "center",
+    marginBottom: 4,
+  },
+  policyLinksRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  policyLink: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#222",
+    textDecorationLine: "underline",
+  },
   policySeparator: { fontSize: 15, color: "#999", marginHorizontal: 10 },
 });
