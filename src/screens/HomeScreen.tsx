@@ -5856,6 +5856,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 
 import AnimatedGradientBorder from "../components/AnimatedGradientBorder";
 
@@ -7528,13 +7529,8 @@ export default function HomeScreen({ navigation }: any) {
                   key={mainCat.id}
                   style={styles.gridItem}
                   onPress={() => {
-                    const subs =
-                      allSubCategoriesByMainCategory.get(mainCat.id) || [];
-                    navigation.navigate("CategoryServices", {
-                      mainCategoryName: mainCat.name,
-                      mainCategoryId: mainCat.id,
-                      subCategories: subs,
-                    });
+                    setSelectedMainCategoryForSheet(mainCat);
+                    setCategorySheetVisible(true);
                   }}
                 >
                   {({ pressed }) => (
@@ -7576,6 +7572,274 @@ export default function HomeScreen({ navigation }: any) {
         {/* 6. Why Choose Us Section */}
         <WhyChooseUs onBookNow={navigateToExpressCleaning} />
       </ScrollView>
+
+      {/* Main Category → Service Type Bottom Sheet */}
+      <Modal
+        visible={categorySheetVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCategorySheetVisible(false)}
+      >
+        <Pressable
+          style={sheetStyles.overlay}
+          onPress={() => setCategorySheetVisible(false)}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={sheetStyles.categorySheetContainer}
+          >
+            {/* Drag Handle */}
+            <View style={sheetStyles.dragHandle} />
+
+            {/* Header */}
+            <View style={sheetStyles.header}>
+              {/* Main Category Image */}
+              <View style={sheetStyles.headerImageContainer}>
+                {selectedMainCategoryForSheet?.icon_url ? (
+                  <Image
+                    source={{ uri: selectedMainCategoryForSheet.icon_url }}
+                    style={sheetStyles.headerImage}
+                    contentFit="contain"
+                  />
+                ) : (
+                  <View style={sheetStyles.headerFallbackIcon}>
+                    <Ionicons name="grid-outline" size={28} color="#F4C430" />
+                  </View>
+                )}
+              </View>
+
+              {/* Main Category Name and Subtitle */}
+              <View style={sheetStyles.headerTextContainer}>
+                <Text style={sheetStyles.title} numberOfLines={2}>
+                  {selectedMainCategoryForSheet?.name}
+                </Text>
+
+                <Text style={sheetStyles.subtitle}>Choose a category</Text>
+              </View>
+
+              {/* Close Button */}
+              <Pressable
+                onPress={() => setCategorySheetVisible(false)}
+                style={({ pressed }) => [
+                  sheetStyles.closeButton,
+                  pressed && sheetStyles.closeButtonPressed,
+                ]}
+                hitSlop={10}
+              >
+                <Ionicons name="close" size={18} color="#111827" />
+              </Pressable>
+            </View>
+
+            <ScrollView
+              style={sheetStyles.scrollView}
+              contentContainerStyle={sheetStyles.content}
+              showsVerticalScrollIndicator={false}
+            >
+              {subCategories.length === 0 ? (
+                <Text style={sheetStyles.emptyText}>
+                  No service types available.
+                </Text>
+              ) : (
+                <View style={sheetStyles.categoryList}>
+                  {subCategories.map((item) => (
+                    <Pressable
+                      key={item.value}
+                      style={({ pressed }) => [
+                        sheetStyles.categoryCard,
+                        pressed && sheetStyles.categoryCardPressed,
+                      ]}
+                      onPress={() => {
+                        if (!selectedMainCategoryForSheet) return;
+
+                        setCategorySheetVisible(false);
+
+                        navigation.navigate("CategoryServices", {
+                          mainCategoryName: selectedMainCategoryForSheet.name,
+                          mainCategoryId: selectedMainCategoryForSheet.id,
+                          subCategories: [item],
+                        });
+                      }}
+                    >
+                      <View style={sheetStyles.categoryImageWrapper}>
+                        {item.icon ? (
+                          <Image
+                            source={{ uri: item.icon }}
+                            style={sheetStyles.categoryImage}
+                            contentFit="cover"
+                          />
+                        ) : (
+                          <View style={sheetStyles.categoryFallbackIcon}>
+                            <Ionicons
+                              name="grid-outline"
+                              size={26}
+                              color="#F4C430"
+                            />
+                          </View>
+                        )}
+                      </View>
+
+                      <Text style={sheetStyles.categoryLabel} numberOfLines={2}>
+                        {item.label}
+                      </Text>
+
+                      <View style={sheetStyles.arrowCircle}>
+                        <Ionicons
+                          name="chevron-forward"
+                          size={15}
+                          color="#111827"
+                        />
+                      </View>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            </ScrollView>
+
+            {/* Decorative Footer Illustration */}
+            <View
+              style={[
+                sheetStyles.footerContainer,
+                { height: 84 + insets.bottom },
+              ]}
+              pointerEvents="none"
+            >
+              <Svg
+                width="100%"
+                height="100%"
+                viewBox="0 0 360 90"
+                preserveAspectRatio="none"
+                style={StyleSheet.absoluteFill}
+              >
+                <Path
+                  d="M0,44 C65,24 130,62 210,36 C275,16 325,22 360,30 L360,90 L0,90 Z"
+                  fill="#FFF4C7"
+                />
+                <Path
+                  d="M0,56 C55,34 115,44 175,62 C235,80 295,54 360,46 L360,90 L0,90 Z"
+                  fill="#FFE066"
+                />
+              </Svg>
+
+              <View
+                style={[
+                  sheetStyles.footerContent,
+                  { paddingBottom: insets.bottom },
+                ]}
+              >
+                <Svg
+                  width={136}
+                  height={46}
+                  viewBox="0 0 136 46"
+                  style={sheetStyles.sparklesSvg}
+                >
+                  <Path
+                    d="M34,12 L36,17 L41,19 L36,21 L34,26 L32,21 L27,19 L32,17 Z"
+                    fill="#FDE068"
+                  />
+                  <Path
+                    d="M74,22 L75.5,25.5 L79,27 L75.5,28.5 L74,32 L72.5,28.5 L69,27 L72.5,25.5 Z"
+                    fill="#FDE068"
+                  />
+                  <Path
+                    d="M112,8 L113.5,11.5 L117,13 L113.5,14.5 L112,18 L110.5,14.5 L107,13 L110.5,11.5 Z"
+                    fill="#F4C430"
+                    opacity={0.8}
+                  />
+                  <Circle cx="52" cy="14" r="2" fill="#FDE068" />
+                  <Circle cx="96" cy="24" r="1.5" fill="#F4C430" opacity={0.65} />
+                </Svg>
+
+                <Svg
+                  width={94}
+                  height={78}
+                  viewBox="0 0 100 84"
+                  style={sheetStyles.bucketSvg}
+                >
+                  <Ellipse
+                    cx="52"
+                    cy="78"
+                    rx="30"
+                    ry="4"
+                    fill="#E6B800"
+                    opacity={0.35}
+                  />
+
+                  <G>
+                    <Rect x="28" y="18" width="16" height="22" rx="4" fill="#FFA726" />
+                    <Rect x="33" y="11" width="6" height="8" rx="1.5" fill="#FB8C00" />
+                    <Path d="M24,9 L40,7 L41,12 L29,12 L24,14 Z" fill="#FFB74D" />
+                    <Path
+                      d="M29,12 L26,16"
+                      stroke="#FB8C00"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </G>
+
+                  <Rect x="43" y="24" width="12" height="14" rx="4" fill="#FFCA28" />
+
+                  <G>
+                    <Rect x="54" y="19" width="17" height="23" rx="4" fill="#039BE5" />
+                    <Rect x="59" y="11" width="6" height="9" rx="1.5" fill="#0277BD" />
+                    <Path d="M54,7 L71,10 L70,14 L57,12 Z" fill="#29B6F6" />
+                    <Path
+                      d="M67,13 L71,17"
+                      stroke="#0277BD"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </G>
+
+                  <Path
+                    d="M23,36 L77,36 L71,72 C70.5,75.5 67.5,77.5 64,77.5 L36,77.5 C32.5,77.5 29.5,75.5 29,72 Z"
+                    fill="#F4C430"
+                  />
+                  <Path
+                    d="M28,40 L33,73 L41,73 L37,40 Z"
+                    fill="#FFD84D"
+                    opacity={0.7}
+                  />
+                  <Rect x="20" y="32" width="60" height="7" rx="3.5" fill="#FFE066" />
+                  <Rect
+                    x="21"
+                    y="36.5"
+                    width="58"
+                    height="2"
+                    rx="1"
+                    fill="#E0A800"
+                    opacity={0.35}
+                  />
+
+                  <Path
+                    d="M22,38 C12,41 12,56 26,60"
+                    fill="none"
+                    stroke="#D99B00"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                  />
+
+                  <Path
+                    d="M48,32 C54,28 69,28 74,34 L77,63 C77,66 74,67 70,66 L61,64 L54,66 C51,67 49,64 49,61 Z"
+                    fill="#1E88E5"
+                  />
+                  <Path
+                    d="M57,33 L58,64"
+                    stroke="#1565C0"
+                    strokeWidth="2"
+                    opacity={0.5}
+                  />
+                  <Path
+                    d="M66,34 L67,64"
+                    stroke="#42A5F5"
+                    strokeWidth="2"
+                    opacity={0.65}
+                  />
+                </Svg>
+              </View>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* Popups (Festive & Offers) */}
       <Modal
@@ -8590,9 +8854,10 @@ const popupStyles = StyleSheet.create({
 const sheetStyles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: "rgba(0,0,0,0.45)",
     justifyContent: "flex-end",
   },
+
   sheetContainer: {
     width: "100%",
     maxHeight: height * 0.85,
@@ -8600,56 +8865,199 @@ const sheetStyles = StyleSheet.create({
     borderTopRightRadius: 30,
     paddingTop: 24,
     paddingBottom: 40,
+    overflow: "hidden",
   },
+
+  categorySheetContainer: {
+    width: "100%",
+    maxHeight: height * 0.88,
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingTop: 10,
+    overflow: "hidden",
+  },
+
+  dragHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#D1D5DB",
+    alignSelf: "center",
+    marginBottom: 10,
+  },
+
   header: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 24,
-    marginBottom: 20,
+    paddingHorizontal: 18,
+    paddingTop: 2,
+    paddingBottom: 20,
+    gap: 12,
   },
+
+  headerImageContainer: {
+    width: 54,
+    height: 54,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+    overflow: "hidden",
+  },
+
+  headerFallbackIcon: {
+    width: 54,
+    height: 54,
+    borderRadius: 12,
+    backgroundColor: "#FFF8DC",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  headerImage: {
+    width: 54,
+    height: 54,
+  },
+
+  headerTextContainer: {
+    flex: 1,
+    justifyContent: "center",
+  },
+
   title: {
-    fontSize: 22,
+    fontSize: 19,
     fontWeight: "800",
+    color: "#111827",
+    letterSpacing: -0.2,
   },
+
+  subtitle: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: "#6B7280",
+    marginTop: 2,
+  },
+
   closeButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#F3F4F6",
     justifyContent: "center",
     alignItems: "center",
+    alignSelf: "flex-start",
+    marginTop: 2,
   },
+
+  closeButtonPressed: {
+    backgroundColor: "#E5E7EB",
+  },
+
+  scrollView: {
+    flexShrink: 1,
+  },
+
   content: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 10,
   },
-  categoryGrid: {
+
+  emptyText: {
+    color: "#6B7280",
+    textAlign: "center",
+    paddingVertical: 32,
+    fontSize: 14,
+  },
+
+  categoryList: {
+    gap: 12,
+  },
+
+  categoryCard: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    paddingTop: 10,
-  },
-  categoryItem: {
-    width: "25%",
     alignItems: "center",
-    marginBottom: 24,
-    paddingHorizontal: 4,
-  },
-  categoryIconContainer: {
-    width: "100%",
-    aspectRatio: 1,
+    backgroundColor: "#FFFFFF",
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#EFEFEF",
+    padding: 8,
+    paddingRight: 14,
+    minHeight: 92,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+
+  categoryCardPressed: {
+    backgroundColor: "#FFFDF5",
+    borderColor: "#F4C430",
+  },
+
+  categoryImageWrapper: {
+    width: 118,
+    height: 76,
+    borderRadius: 12,
+    backgroundColor: "#F7F7F7",
+    overflow: "hidden",
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 8,
   },
-  categoryLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    textAlign: "center",
-    lineHeight: 16,
+
+  categoryFallbackIcon: {
+    width: "100%",
+    height: "100%",
+    backgroundColor: "#FFF9E6",
+    justifyContent: "center",
+    alignItems: "center",
   },
+
   categoryImage: {
-    width: "70%",
-    height: "70%",
+    width: "100%",
+    height: "100%",
+  },
+
+  categoryLabel: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#111827",
+    lineHeight: 22,
+    marginLeft: 14,
+    marginRight: 10,
+  },
+
+  arrowCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#E9EBEE",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  footerContainer: {
+    width: "100%",
+    position: "relative",
+    justifyContent: "flex-end",
+  },
+
+  footerContent: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    paddingHorizontal: 18,
+  },
+
+  sparklesSvg: {
+    marginBottom: 22,
+  },
+
+  bucketSvg: {
+    marginRight: 2,
+    marginBottom: 2,
   },
 });
 
@@ -8668,85 +9076,6 @@ const goUpStyles = StyleSheet.create({
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
-    shadowRadius: 6,
-  },
-});
-
-const promoBannerStyles = StyleSheet.create({
-  container: {
-    marginHorizontal: 16,
-    marginTop: 10,
-    marginBottom: 10,
-    backgroundColor: "#0F172A",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    flexDirection: "row",
-    overflow: "hidden",
-    alignItems: "center",
-  },
-  leftContent: {
-    flex: 0.65,
-    justifyContent: "center",
-  },
-  discountText: {
-    color: "#FFC928",
-    fontSize: 22,
-    fontWeight: "900",
-    marginBottom: 0,
-    letterSpacing: -0.5,
-  },
-  subTitleText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "700",
-    marginBottom: 2,
-  },
-  descriptionText: {
-    color: "#94A3B8",
-    fontSize: 10,
-    fontWeight: "500",
-    lineHeight: 14,
-    marginBottom: 6,
-  },
-  claimBtn: {
-    backgroundColor: "#FFC928",
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  claimBtnText: {
-    color: "#0F172A",
-    fontWeight: "700",
-    fontSize: 10,
-  },
-  bannerImage: {
-    width: "40%",
-    height: "120%",
-    position: "absolute",
-    right: -10,
-    bottom: -10,
-  },
-  tagContainer: {
-    position: "absolute",
-    top: 0,
-    right: 12,
-    backgroundColor: "#FFC928",
-    paddingVertical: 4,
-    paddingHorizontal: 6,
-    borderBottomLeftRadius: 4,
-    borderBottomRightRadius: 4,
-    alignItems: "center",
-    zIndex: 10,
-  },
-  tagText: {
-    color: "#0F172A",
-    fontSize: 7,
-    fontWeight: "800",
-    textAlign: "center",
-    lineHeight: 9,
+    shadowRadius: 4,
   },
 });
