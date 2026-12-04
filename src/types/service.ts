@@ -96,6 +96,11 @@ export interface Service {
   category_icon_url?: string | null;
 
   /**
+   * Banner image URL configured for the service type
+   */
+  service_type_banner_url?: string | null;
+
+  /**
    * Dynamic JSON column for How it works section
    */
   how_it_works?: any;

@@ -5,7 +5,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  ImageSourcePropType,
   Pressable,
   ScrollView,
   StatusBar,
@@ -44,9 +43,11 @@ export default function CategoryServicesScreen({ route }: Props) {
   const [loading, setLoading] = useState(true);
   const [searchVisible, setSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [failedBannerUrl, setFailedBannerUrl] = useState<string | null>(null);
 
   const fetchServices = useCallback(async () => {
     setLoading(true);
+    setFailedBannerUrl(null);
 
     console.log(
       "[CUSTOMER FASTAPI] CategoryServices opened:",
@@ -86,15 +87,40 @@ export default function CategoryServicesScreen({ route }: Props) {
     return mainCategoryName;
   }, [subCategories, mainCategoryName]);
 
-  // Supports future dynamic banner URL from Admin Panel/API while defaulting to local asset
-  const dynamicBannerUrl =
-    (route.params as any)?.bannerUrl ||
-    subCategories?.[0]?.banner_url ||
-    null;
+  // Match dynamic service_type_banner_url by both main_category_id and service_type
+  const dynamicBannerUrl = useMemo(() => {
+    if (mainCategoryId && subCategories?.length) {
+      for (const sub of subCategories) {
+        if (!sub?.value) continue;
 
-  const bannerSource: ImageSourcePropType = dynamicBannerUrl
-    ? { uri: dynamicBannerUrl }
-    : DEFAULT_CATEGORY_BANNER;
+        const matchedService = services.find(
+          (s) =>
+            s.main_category_id === mainCategoryId &&
+            s.service_type === sub.value &&
+            typeof s.service_type_banner_url === "string" &&
+            s.service_type_banner_url.trim().length > 0,
+        );
+
+        if (matchedService?.service_type_banner_url) {
+          return matchedService.service_type_banner_url.trim();
+        }
+      }
+    }
+
+    const fallbackParamUrl =
+      (route.params as any)?.bannerUrl ?? subCategories?.[0]?.banner_url;
+    if (
+      typeof fallbackParamUrl === "string" &&
+      fallbackParamUrl.trim().length > 0
+    ) {
+      return fallbackParamUrl.trim();
+    }
+
+    return null;
+  }, [services, mainCategoryId, subCategories, route.params]);
+
+  const shouldUseRemoteBanner =
+    Boolean(dynamicBannerUrl) && failedBannerUrl !== dynamicBannerUrl;
 
   const bannerSubtitle =
     (route.params as any)?.bannerSubtitle ||
@@ -194,39 +220,62 @@ export default function CategoryServicesScreen({ route }: Props) {
       >
         {/* Category Banner */}
         <View style={styles.bannerContainer}>
-          <Image
-            source={bannerSource}
-            style={styles.bannerImage}
-            contentFit="cover"
-          />
-          <LinearGradient
-            colors={[
-              "rgba(244, 196, 48, 0.88)",
-              "rgba(244, 196, 48, 0.45)",
-              "rgba(244, 196, 48, 0.0)",
-            ]}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 0.68, y: 0.5 }}
-            style={StyleSheet.absoluteFillObject}
-          />
-          <View style={styles.bannerTextContainer}>
-            <Text style={styles.bannerTitle} numberOfLines={2}>
-              {selectedCategoryTitle}
-            </Text>
-            <Text style={styles.bannerSubtitle}>{bannerSubtitle}</Text>
-            <Svg
-              width={116}
-              height={10}
-              viewBox="0 0 116 10"
-              style={styles.bannerAccentSvg}
-            >
-              <Path
-                d="M0,7 C32,2 68,2 116,5 C74,7.5 34,8.5 0,9 Z"
-                fill="#FFFFFF"
-                opacity={0.92}
+          {shouldUseRemoteBanner ? (
+            <Image
+              key={dynamicBannerUrl!}
+              source={{ uri: dynamicBannerUrl! }}
+              style={styles.bannerImage}
+              contentFit="cover"
+              onError={() => {
+                if (dynamicBannerUrl) {
+                  setFailedBannerUrl(dynamicBannerUrl);
+                }
+              }}
+            />
+          ) : loading && services.length === 0 ? (
+            <ActivityIndicator
+              size="small"
+              color="#111827"
+              style={{ alignSelf: "center" }}
+            />
+          ) : (
+            <>
+              <Image
+                key="default-category-banner"
+                source={DEFAULT_CATEGORY_BANNER}
+                style={styles.bannerImage}
+                contentFit="cover"
               />
-            </Svg>
-          </View>
+              <LinearGradient
+                colors={[
+                  "rgba(244, 196, 48, 0.88)",
+                  "rgba(244, 196, 48, 0.45)",
+                  "rgba(244, 196, 48, 0.0)",
+                ]}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 0.68, y: 0.5 }}
+                style={StyleSheet.absoluteFillObject}
+              />
+              <View style={styles.bannerTextContainer}>
+                <Text style={styles.bannerTitle} numberOfLines={2}>
+                  {selectedCategoryTitle}
+                </Text>
+                <Text style={styles.bannerSubtitle}>{bannerSubtitle}</Text>
+                <Svg
+                  width={116}
+                  height={10}
+                  viewBox="0 0 116 10"
+                  style={styles.bannerAccentSvg}
+                >
+                  <Path
+                    d="M0,7 C32,2 68,2 116,5 C74,7.5 34,8.5 0,9 Z"
+                    fill="#FFFFFF"
+                    opacity={0.92}
+                  />
+                </Svg>
+              </View>
+            </>
+          )}
         </View>
 
         {/* Loading / Empty / Grouped Services */}
