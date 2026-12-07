@@ -25,6 +25,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { useNotification } from "../hooks/useNotification";
 import {
   cancelCustomerBooking,
+  getCustomerBookingChecklist,
   getCustomerBookingDetails,
   getCustomerBookingReview,
   getCustomerServices,
@@ -37,6 +38,20 @@ import { RootStackParamList } from "../navigation/AppNavigator";
 type Props = {
   route: RouteProp<RootStackParamList, "BookingDetails">;
 };
+
+type ChecklistItem = {
+  id?: string;
+  booking_id?: string;
+  task_index: number;
+  task_title: string;
+  customer_completed?: boolean;
+  partner_verified?: boolean;
+};
+
+type FallbackChecklistChoice = "completed" | "pending";
+
+const FALLBACK_COMPLETED_OPTION = "All works has been completed by partner";
+const FALLBACK_PENDING_OPTION = "Works are still pending";
 
 import { Ionicons } from "@expo/vector-icons";
 import AnimatedGradientBorder from "../components/AnimatedGradientBorder";
@@ -167,10 +182,32 @@ export default function BookingDetailsScreen({ route }: Props) {
 
   // 🟢 Service Checklist Feature
   const [checklist, setChecklist] = useState<Record<number, boolean>>({});
+  const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
+  const [checklistLoading, setChecklistLoading] = useState(false);
+  const [checklistError, setChecklistError] = useState<string | null>(null);
+  const [checklistFetched, setChecklistFetched] = useState(false);
+  const [selectedFallbackOption, setSelectedFallbackOption] =
+    useState<FallbackChecklistChoice | null>(null);
   const [submittingChecklist, setSubmittingChecklist] = useState(false);
   const [isChecklistSubmitted, setIsChecklistSubmitted] = useState(false);
   const [showChecklistSuccessModal, setShowChecklistSuccessModal] =
     useState(false);
+  const bookingChecklistSubmittedRef = useRef(booking?.checklist_submitted);
+  const underReviewFetchedBookingRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    bookingChecklistSubmittedRef.current = booking?.checklist_submitted;
+    if (
+      String(booking?.checklist_submitted || "")
+        .trim()
+        .toUpperCase() === "TRUE"
+    ) {
+      setIsChecklistSubmitted(true);
+    }
+  }, [booking?.checklist_submitted]);
+
+  const isFallbackMode =
+    checklistFetched && !checklistError && checklistItems.length === 0;
 
   // Show checklist reminder only once per booking
   useEffect(() => {
@@ -289,103 +326,152 @@ export default function BookingDetailsScreen({ route }: Props) {
     return Array.isArray(booking.services) ? booking.services : [];
   }, [booking.services]);
 
-  const checklistItems = React.useMemo(() => {
-    const serviceName = (
-      services[0]?.title ||
-      services[0]?.service_name ||
-      ""
-    ).toLowerCase();
+  const loadChecklist = React.useCallback(async () => {
+    if (!booking?.id) return;
+    const bookingId = String(booking.id);
 
-    if (serviceName.includes("bathroom")) {
-      return [
-        "Customer & property details verified",
-        "Floor, tiles, toilet, wash basin & fixtures cleaned",
-        "Mirrors & glass surfaces wiped",
-        "Exhaust fan & switchboards cleaned",
-        "Cobwebs removed",
-        "Final inspection completed & customer satisfied",
-      ];
-    } else if (serviceName.includes("kitchen")) {
-      return [
-        "Customer & property details verified",
-        "Countertop, hob, sink, cabinets & floor completed",
-        "Chimney exterior wiped",
-        "Appliances exterior wiped",
-        "Exhaust fan & switchboards cleaned",
-        "Final inspection completed & customer satisfied",
-      ];
-    } else if (serviceName.includes("sofa")) {
-      return [
-        "Customer & property details verified",
-        "Dry vacuuming of sofa completed",
-        "Shampooing and wet vacuuming completed",
-        "Cushions properly cleaned",
-        "Stains spot-treated",
-        "Final inspection completed & customer satisfied",
-      ];
-    } else if (serviceName.includes("window") || serviceName.includes("door")) {
-      return [
-        "Customer & property details verified",
-        "Window panes & glass cleaned",
-        "Tracks & channels vacuumed/wiped",
-        "Mosquito nets brushed",
-        "Doors & frames wiped",
-        "Final inspection completed & customer satisfied",
-      ];
-    } else if (serviceName.includes("balcony")) {
-      return [
-        "Customer & property details verified",
-        "Balcony floor scrubbed & washed",
-        "Railings wiped & cleaned",
-        "Cobwebs removed",
-        "Final inspection completed & customer satisfied",
-      ];
-    } else if (serviceName.includes("express")) {
-      return [
-        "Customer & property details verified",
-        "Dry dusting of all rooms completed",
-        "Floors swept and mopped",
-        "Basic tidying up of living spaces",
-        "Final inspection completed & customer satisfied",
-      ];
+    setChecklistLoading(true);
+    setChecklistError(null);
+
+    try {
+      // 1. Local cache
+      const [stored, localSubmitted] = await Promise.all([
+        AsyncStorage.getItem(`booking_checklist_${bookingId}`),
+        AsyncStorage.getItem(`booking_checklist_submitted_${bookingId}`),
+      ]);
+
+      let localChecklistMap: Record<number, boolean> = {};
+      if (stored) {
+        try {
+          localChecklistMap = JSON.parse(stored) || {};
+        } catch {
+          localChecklistMap = {};
+        }
+      }
+
+      const isLocallySubmitted = localSubmitted === "true";
+      if (isLocallySubmitted) {
+        setIsChecklistSubmitted(true);
+      }
+
+      // 2. Remote flag (uppercase text) — source of truth across devices
+      let remoteSubmitted = bookingChecklistSubmittedRef.current;
+      if (!remoteSubmitted) {
+        try {
+          const details = await getCustomerBookingDetails(bookingId);
+          remoteSubmitted = details?.booking?.checklist_submitted;
+        } catch (err) {
+          console.log(
+            "Error checking checklist status via customer API:",
+            err,
+          );
+        }
+      }
+
+      const isRemotelySubmitted =
+        String(remoteSubmitted || "").toUpperCase() === "TRUE";
+
+      if (isRemotelySubmitted) {
+        setIsChecklistSubmitted(true);
+        await AsyncStorage.setItem(
+          `booking_checklist_submitted_${bookingId}`,
+          "true",
+        );
+      }
+
+      const submitted = isLocallySubmitted || isRemotelySubmitted;
+
+      // 3. Fetch dynamic checklist (saved items first, otherwise Admin template)
+      const remoteItems = await getCustomerBookingChecklist(bookingId);
+      const normalizedItems: ChecklistItem[] = (
+        Array.isArray(remoteItems) ? remoteItems : []
+      )
+        .map((item: any, idx: number) => ({
+          ...item,
+          task_index:
+            typeof item?.task_index === "number" ? item.task_index : idx,
+          task_title: String(item?.task_title || item?.title || "").trim(),
+        }))
+        .filter((item) => Boolean(item.task_title));
+
+      // Preserve submitted fallback selection across reloads/devices
+      if (
+        submitted &&
+        normalizedItems.length === 1 &&
+        (normalizedItems[0].task_title === FALLBACK_COMPLETED_OPTION ||
+          normalizedItems[0].task_title === FALLBACK_PENDING_OPTION)
+      ) {
+        setChecklistItems([]);
+        setSelectedFallbackOption(
+          normalizedItems[0].task_title === FALLBACK_COMPLETED_OPTION
+            ? "completed"
+            : "pending",
+        );
+        setChecklistFetched(true);
+        return;
+      }
+
+      setChecklistItems(normalizedItems);
+      if (normalizedItems.length > 0) {
+        setSelectedFallbackOption(null);
+      }
+
+      const hasSavedRows = normalizedItems.some(
+        (item) => Boolean(item.id) || Boolean(item.booking_id),
+      );
+
+      if (submitted || hasSavedRows) {
+        const dbMap: Record<number, boolean> = {};
+        normalizedItems.forEach((item) => {
+          dbMap[item.task_index] = Boolean(item.customer_completed);
+        });
+        setChecklist(
+          submitted ? dbMap : { ...dbMap, ...localChecklistMap },
+        );
+      } else {
+        setChecklist(localChecklistMap);
+      }
+
+      setChecklistFetched(true);
+    } catch (e: any) {
+      console.warn("Failed to load checklist", e);
+      setChecklistError(
+        e?.message || "Unable to fetch service checklist. Please try again.",
+      );
+      setChecklistFetched(false);
+    } finally {
+      setChecklistLoading(false);
     }
-
-    return [
-      "Customer & property details verified",
-      "Required areas/access confirmed",
-      "Service scope & requirements confirmed",
-      "Cleaning materials & equipment available",
-      "All selected service areas cleaned",
-      "Floors, surfaces & fixtures properly cleaned",
-      "Kitchen, bathrooms & applicable areas completed",
-      "Windows/glass & included tasks completed",
-      "No visible dirt or waste left behind",
-      "Final inspection completed & customer satisfied",
-    ];
-  }, [services]);
+  }, [booking?.id]);
 
   useEffect(() => {
-    if (!booking.id) return;
-    const loadChecklist = async () => {
-      try {
-        const stored = await AsyncStorage.getItem(
-          `booking_checklist_${booking.id}`,
-        );
-        if (stored) {
-          setChecklist(JSON.parse(stored));
-        }
-        const submitted = await AsyncStorage.getItem(
-          `booking_checklist_submitted_${booking.id}`,
-        );
-        if (submitted === "true") {
-          setIsChecklistSubmitted(true);
-        }
-      } catch (e) {
-        console.warn("Failed to load checklist", e);
-      }
-    };
+    if (!booking?.id) return;
+    underReviewFetchedBookingRef.current = null;
+    setChecklistFetched(false);
+    setChecklistError(null);
+    setSelectedFallbackOption(null);
     loadChecklist();
-  }, [booking.id]);
+  }, [booking?.id, loadChecklist]);
+
+  useEffect(() => {
+    if (!booking?.id) return;
+    const bookingId = String(booking.id);
+    if (
+      normalizedWorkStatus === "UNDER_REVIEW" &&
+      underReviewFetchedBookingRef.current !== bookingId
+    ) {
+      underReviewFetchedBookingRef.current = bookingId;
+      if (!checklistFetched || checklistError) {
+        loadChecklist();
+      }
+    }
+  }, [
+    booking?.id,
+    normalizedWorkStatus,
+    checklistFetched,
+    checklistError,
+    loadChecklist,
+  ]);
 
   const handlePayRemainingAmount = async () => {
     if (processingPayment) return;
@@ -438,7 +524,9 @@ export default function BookingDetailsScreen({ route }: Props) {
     }
   };
 
-  const toggleChecklistItem = async (index: number) => {
+  const toggleChecklistItem = async (taskIndex: number) => {
+    if (isChecklistSubmitted) return;
+
     if (Number(booking?.remaining_amount || 0) > 0) {
       Alert.alert(
         "Payment Required",
@@ -456,7 +544,7 @@ export default function BookingDetailsScreen({ route }: Props) {
 
     try {
       setChecklist((prev) => {
-        const updated = { ...prev, [index]: !prev[index] };
+        const updated = { ...prev, [taskIndex]: !prev[taskIndex] };
         AsyncStorage.setItem(
           `booking_checklist_${booking.id}`,
           JSON.stringify(updated),
@@ -468,6 +556,27 @@ export default function BookingDetailsScreen({ route }: Props) {
     } catch (e) {
       console.warn("Failed to toggle checklist item", e);
     }
+  };
+
+  const handleSelectFallbackOption = (choice: FallbackChecklistChoice) => {
+    if (isChecklistSubmitted) return;
+
+    if (Number(booking?.remaining_amount || 0) > 0) {
+      Alert.alert(
+        "Payment Required",
+        `Please pay the remaining amount of ₹${booking.remaining_amount} before checking off items.`,
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: `Pay ₹${booking.remaining_amount}`,
+            onPress: () => handlePayRemainingAmount(),
+          },
+        ],
+      );
+      return;
+    }
+
+    setSelectedFallbackOption(choice);
   };
 
   const handleCustomerSubmit = async () => {
@@ -486,12 +595,16 @@ export default function BookingDetailsScreen({ route }: Props) {
       return;
     }
 
+    if (checklistLoading || checklistError || !checklistFetched) {
+      return;
+    }
+
+    if (isFallbackMode && !selectedFallbackOption) {
+      return;
+    }
+
     try {
       const bookingId = booking?.id;
-      const tasks = checklistItems.map((title, index) => ({
-        title,
-        isCompleted: !!checklist[index],
-      }));
 
       // 1. Check if bookingId is missing
       if (!bookingId) {
@@ -501,16 +614,36 @@ export default function BookingDetailsScreen({ route }: Props) {
 
       setSubmittingChecklist(true);
 
-      const payload = tasks.map((task, index) => ({
-        booking_id: bookingId,
-        task_index: index,
-        task_title: task.title,
-        customer_completed: task.isCompleted,
-      }));
+      const payload = isFallbackMode
+        ? [
+            {
+              booking_id: bookingId,
+              task_index: 0,
+              task_title:
+                selectedFallbackOption === "completed"
+                  ? FALLBACK_COMPLETED_OPTION
+                  : FALLBACK_PENDING_OPTION,
+              customer_completed: selectedFallbackOption === "completed",
+            },
+          ]
+        : checklistItems.map((item, index) => {
+            const taskIndex =
+              typeof item.task_index === "number" ? item.task_index : index;
+            return {
+              booking_id: bookingId,
+              task_index: taskIndex,
+              task_title: item.task_title,
+              customer_completed: !!checklist[taskIndex],
+            };
+          });
 
       try {
         await submitCustomerBookingChecklist(bookingId, payload);
         setIsChecklistSubmitted(true);
+        setBooking((prev: any) => ({
+          ...prev,
+          checklist_submitted: "TRUE",
+        }));
         await AsyncStorage.setItem(
           `booking_checklist_submitted_${bookingId}`,
           "true",
@@ -532,7 +665,11 @@ export default function BookingDetailsScreen({ route }: Props) {
     }
   };
 
-  const checklistProgress = Object.values(checklist).filter(Boolean).length;
+  const checklistProgress = checklistItems.filter((item, index) => {
+    const taskIndex =
+      typeof item.task_index === "number" ? item.task_index : index;
+    return !!checklist[taskIndex];
+  }).length;
 
   // Real-time subscription for booking updates (OTPs, staff assignment, etc.)
   // useEffect(() => {
@@ -559,53 +696,6 @@ export default function BookingDetailsScreen({ route }: Props) {
   //     subscription.unsubscribe();
   //   };
   // }, [booking.id]);
-
-  useEffect(() => {
-    if (!booking.id) return;
-    const loadChecklist = async () => {
-      try {
-        // 1. Local cache
-        const stored = await AsyncStorage.getItem(
-          `booking_checklist_${booking.id}`,
-        );
-        if (stored) {
-          setChecklist(JSON.parse(stored));
-        }
-
-        const localSubmitted = await AsyncStorage.getItem(
-          `booking_checklist_submitted_${booking.id}`,
-        );
-        if (localSubmitted === "true") {
-          setIsChecklistSubmitted(true);
-        }
-
-        // 2. Remote flag (uppercase text) — source of truth across devices
-        let remoteSubmitted = booking?.checklist_submitted;
-        if (!remoteSubmitted) {
-          try {
-            const details = await getCustomerBookingDetails(booking.id);
-            remoteSubmitted = details?.booking?.checklist_submitted;
-          } catch (err) {
-            console.log(
-              "Error checking checklist status via customer API:",
-              err,
-            );
-          }
-        }
-
-        if (String(remoteSubmitted || "").toUpperCase() === "TRUE") {
-          setIsChecklistSubmitted(true);
-          await AsyncStorage.setItem(
-            `booking_checklist_submitted_${booking.id}`,
-            "true",
-          );
-        }
-      } catch (e) {
-        console.warn("Failed to load checklist", e);
-      }
-    };
-    loadChecklist();
-  }, [booking.id]);
 
   // 🟢 NEW POLICY: Calculate time difference and deep cleaning status
   const { diffHours, isDeepCleaning } = React.useMemo(() => {
@@ -858,9 +948,10 @@ export default function BookingDetailsScreen({ route }: Props) {
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      const { booking: freshBooking, staff } = await getCustomerBookingDetails(
-        booking.id,
-      );
+      const [{ booking: freshBooking, staff }] = await Promise.all([
+        getCustomerBookingDetails(booking.id),
+        loadChecklist(),
+      ]);
       if (freshBooking) {
         setBooking(freshBooking);
         const normStatus = String(freshBooking.work_status || "")
@@ -1510,17 +1601,21 @@ export default function BookingDetailsScreen({ route }: Props) {
               >
                 Service Checklist
               </Text>
-              {normalizedWorkStatus === "UNDER_REVIEW" && (
-                <Text
-                  style={{
-                    fontSize: 14,
-                    fontWeight: "700",
-                    color: isDark ? "#4ade80" : "#16a34a",
-                  }}
-                >
-                  {checklistProgress} / {checklistItems.length} completed
-                </Text>
-              )}
+              {normalizedWorkStatus === "UNDER_REVIEW" &&
+                !checklistLoading &&
+                !checklistError &&
+                !isFallbackMode &&
+                checklistItems.length > 0 && (
+                  <Text
+                    style={{
+                      fontSize: 14,
+                      fontWeight: "700",
+                      color: isDark ? "#4ade80" : "#16a34a",
+                    }}
+                  >
+                    {checklistProgress} / {checklistItems.length} completed
+                  </Text>
+                )}
             </View>
 
             {normalizedWorkStatus !== "UNDER_REVIEW" ? (
@@ -1566,15 +1661,194 @@ export default function BookingDetailsScreen({ route }: Props) {
                   UNDER_REVIEW status.
                 </Text>
               </View>
+            ) : checklistLoading || (!checklistFetched && !checklistError) ? (
+              <View
+                style={{
+                  backgroundColor: theme.surfaceVariant,
+                  padding: 24,
+                  borderRadius: 12,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <ActivityIndicator color="#F4C430" style={{ marginBottom: 10 }} />
+                <Text style={{ color: theme.textLight, fontSize: 14 }}>
+                  Loading checklist...
+                </Text>
+              </View>
+            ) : checklistError ? (
+              <View
+                style={{
+                  backgroundColor: theme.surfaceVariant,
+                  padding: 20,
+                  borderRadius: 12,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderWidth: 1,
+                  borderColor: theme.border,
+                }}
+              >
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={28}
+                  color="#ef4444"
+                  style={{ marginBottom: 8 }}
+                />
+                <Text
+                  style={{
+                    color: theme.text,
+                    fontSize: 15,
+                    fontWeight: "600",
+                    textAlign: "center",
+                    marginBottom: 6,
+                  }}
+                >
+                  Unable to load checklist
+                </Text>
+                <Text
+                  style={{
+                    color: theme.textLight,
+                    fontSize: 13,
+                    textAlign: "center",
+                    marginBottom: 14,
+                  }}
+                >
+                  {checklistError}
+                </Text>
+                <TouchableOpacity
+                  onPress={loadChecklist}
+                  style={{
+                    backgroundColor: "#F4C430",
+                    paddingVertical: 10,
+                    paddingHorizontal: 20,
+                    borderRadius: 10,
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: "#111",
+                      fontWeight: "700",
+                      fontSize: 14,
+                    }}
+                  >
+                    Retry
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : isFallbackMode ? (
+              <>
+                {[
+                  {
+                    key: "completed" as const,
+                    label: FALLBACK_COMPLETED_OPTION,
+                  },
+                  {
+                    key: "pending" as const,
+                    label: FALLBACK_PENDING_OPTION,
+                  },
+                ].map((option) => {
+                  const isSelected = selectedFallbackOption === option.key;
+                  return (
+                    <TouchableOpacity
+                      key={option.key}
+                      activeOpacity={0.7}
+                      disabled={isChecklistSubmitted}
+                      onPress={() => handleSelectFallbackOption(option.key)}
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        marginBottom: 8,
+                        backgroundColor: theme.surfaceVariant,
+                        padding: 12,
+                        borderRadius: 8,
+                        borderWidth: isSelected ? 1 : 0,
+                        borderColor: isSelected
+                          ? isDark
+                            ? "#4ade80"
+                            : "#16a34a"
+                          : "transparent",
+                      }}
+                    >
+                      <Ionicons
+                        name={
+                          isSelected ? "radio-button-on" : "radio-button-off"
+                        }
+                        size={22}
+                        color={
+                          isSelected
+                            ? isDark
+                              ? "#4ade80"
+                              : "#16a34a"
+                            : theme.textLight
+                        }
+                        style={{ marginRight: 12 }}
+                      />
+                      <Text
+                        style={{
+                          flex: 1,
+                          fontSize: 14,
+                          color: theme.text,
+                          fontWeight: isSelected ? "600" : "400",
+                        }}
+                      >
+                        {option.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+
+                <TouchableOpacity
+                  style={{
+                    backgroundColor: isChecklistSubmitted
+                      ? "#10B981"
+                      : "#F4C430",
+                    paddingVertical: 14,
+                    borderRadius: 12,
+                    alignItems: "center",
+                    marginTop: 12,
+                    opacity:
+                      submittingChecklist ||
+                      isChecklistSubmitted ||
+                      !selectedFallbackOption
+                        ? 0.7
+                        : 1,
+                  }}
+                  onPress={handleCustomerSubmit}
+                  disabled={
+                    submittingChecklist ||
+                    isChecklistSubmitted ||
+                    !selectedFallbackOption
+                  }
+                >
+                  {submittingChecklist ? (
+                    <ActivityIndicator color="#111" />
+                  ) : (
+                    <Text
+                      style={{
+                        color: isChecklistSubmitted ? "#fff" : "#111",
+                        fontWeight: "700",
+                        fontSize: 16,
+                      }}
+                    >
+                      {isChecklistSubmitted ? "Submitted" : "Submit Checklist"}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </>
             ) : (
               <>
                 {checklistItems.map((item, index) => {
-                  const isChecked = !!checklist[index];
+                  const taskIndex =
+                    typeof item.task_index === "number"
+                      ? item.task_index
+                      : index;
+                  const isChecked = !!checklist[taskIndex];
                   return (
                     <TouchableOpacity
-                      key={index}
+                      key={`${taskIndex}-${item.task_title}`}
                       activeOpacity={0.7}
-                      onPress={() => toggleChecklistItem(index)}
+                      disabled={isChecklistSubmitted}
+                      onPress={() => toggleChecklistItem(taskIndex)}
                       style={{
                         flexDirection: "row",
                         alignItems: "center",
@@ -1607,7 +1881,7 @@ export default function BookingDetailsScreen({ route }: Props) {
                           opacity: isChecked ? 0.6 : 1,
                         }}
                       >
-                        {item}
+                        {item.task_title}
                       </Text>
                     </TouchableOpacity>
                   );

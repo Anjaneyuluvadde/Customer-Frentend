@@ -5833,6 +5833,7 @@ import {
   updateCustomerProfile,
 } from "../lib/customerApi";
 
+import { LinearGradient } from "expo-linear-gradient";
 import {
   ActivityIndicator,
   Alert,
@@ -5850,6 +5851,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 import {
@@ -5916,9 +5918,152 @@ const getLevenshteinDistance = (a: string, b: string) => {
 // ✅ Module-level flag: only show popup once per app session
 let hasShownPopupThisSession = false;
 
+const FALLBACK_CATEGORY_IMAGE = require("../../assets/images/house_cleaning_illustration.png");
+
+interface CategoryGridCardProps {
+  title: string;
+  imageUrl?: string | null;
+  cardWidth: number;
+  cardHeight: number;
+  isDark: boolean;
+  textColor: string;
+  surfaceColor: string;
+  borderColor: string;
+  onPress: () => void;
+}
+
+const CategoryGridCard = React.memo(function CategoryGridCard({
+  title,
+  imageUrl,
+  cardWidth,
+  cardHeight,
+  isDark,
+  textColor,
+  surfaceColor,
+  borderColor,
+  onPress,
+}: CategoryGridCardProps) {
+  const [imageError, setImageError] = useState(false);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [imageUrl]);
+
+  const rawUrl = typeof imageUrl === "string" ? imageUrl.trim() : "";
+  const isValidRemoteUrl =
+    rawUrl.length > 0 && /^(https?:\/\/|data:image\/|file:\/\/)/i.test(rawUrl);
+  const imageSource =
+    isValidRemoteUrl && !imageError ? { uri: rawUrl } : FALLBACK_CATEGORY_IMAGE;
+
+  const cardBg = isDark ? surfaceColor : "#FFFFFF";
+  const fadeEndColor = isDark ? "rgba(31,41,55,0)" : "rgba(255,255,255,0)";
+  const fontSize = cardWidth < 160 ? 13 : 14;
+  const lineHeight = cardWidth < 160 ? 16 : 17.5;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      style={({ pressed }) => [
+        styles.categoryCardShadow,
+        {
+          width: cardWidth,
+          height: cardHeight,
+          backgroundColor: cardBg,
+          borderColor: isDark ? borderColor : "#EAECEF",
+          opacity: pressed ? 0.94 : 1,
+          transform: [{ scale: pressed ? 0.985 : 1 }],
+        },
+      ]}
+    >
+      <View style={[styles.categoryCardInner, { backgroundColor: cardBg }]}>
+        {/* Right-side Backend Category Image */}
+        <Image
+          source={imageSource}
+          style={styles.categoryCardImage}
+          contentFit="cover"
+          transition={200}
+          cachePolicy="memory-disk"
+          onError={() => setImageError(true)}
+        />
+
+        {/* Smooth Left-to-Right Bright Fade so text on the left stays crisp */}
+        <LinearGradient
+          colors={[cardBg, cardBg, fadeEndColor]}
+          locations={[0, 0.5, 1]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={styles.categoryCardFade}
+          pointerEvents="none"
+        />
+
+        {/* Left-side Category Name */}
+        <View style={styles.categoryCardTextContainer}>
+          <Text
+            style={[
+              styles.categoryCardTitle,
+              {
+                color: isDark ? textColor : "#111827",
+                fontSize,
+                lineHeight,
+              },
+            ]}
+            numberOfLines={3}
+            ellipsizeMode="tail"
+          >
+            {title}
+          </Text>
+        </View>
+
+        {/* Bottom-Left Yellow-and-Black Curved Accent */}
+        <View style={styles.categoryCardWaveContainer} pointerEvents="none">
+          <Svg
+            width="100%"
+            height="100%"
+            viewBox="0 0 200 32"
+            preserveAspectRatio="none"
+          >
+            <Path
+              d="M0,4 C32,23 85,29 148,32 L0,32 Z"
+              fill="#FFC928"
+            />
+            <Path
+              d="M0,14 C28,26 68,30 112,32 L0,32 Z"
+              fill="#111111"
+            />
+          </Svg>
+        </View>
+
+        {/* Circular Arrow Button near Bottom-Right Corner */}
+        <View style={styles.categoryCardArrowBtn} pointerEvents="none">
+          <Ionicons
+            name="chevron-forward"
+            size={14}
+            color="#FFFFFF"
+            style={{ marginLeft: 1 }}
+          />
+        </View>
+      </View>
+    </Pressable>
+  );
+});
+
 export default function HomeScreen({ navigation }: any) {
   const { t } = useLanguage();
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
+  const { width: categoryCardWidth, height: categoryCardHeight } = useMemo(() => {
+    const horizontalPadding = 16;
+    const columnGap = 10;
+    const cardWidth = Math.floor(
+      (windowWidth - horizontalPadding * 2 - columnGap) / 2,
+    );
+    const cardHeight = Math.round(
+      Math.max(92, Math.min(118, cardWidth * 0.56)),
+    );
+    return { width: cardWidth, height: cardHeight };
+  }, [windowWidth]);
   const [services, setServices] = useState<Service[]>([]);
   const [mainCategories, setMainCategories] = useState<MainCategory[]>([]);
   const [activeMainCategory, setActiveMainCategory] = useState<string | null>(
@@ -7525,45 +7670,21 @@ export default function HomeScreen({ navigation }: any) {
           >
             <View style={styles.grid}>
               {mainCategories.map((mainCat) => (
-                <Pressable
+                <CategoryGridCard
                   key={mainCat.id}
-                  style={styles.gridItem}
+                  title={mainCat.name}
+                  imageUrl={mainCat.icon_url}
+                  cardWidth={categoryCardWidth}
+                  cardHeight={categoryCardHeight}
+                  isDark={isDark}
+                  textColor={theme.text}
+                  surfaceColor={theme.surface}
+                  borderColor={theme.border}
                   onPress={() => {
                     setSelectedMainCategoryForSheet(mainCat);
                     setCategorySheetVisible(true);
                   }}
-                >
-                  {({ pressed }) => (
-                    <>
-                      <View
-                        style={[
-                          styles.gridIconContainer,
-                          pressed && styles.gridItemActive,
-                        ]}
-                      >
-                        {mainCat.icon_url ? (
-                          <Image
-                            source={{ uri: mainCat.icon_url }}
-                            style={styles.gridIcon}
-                            contentFit="contain"
-                          />
-                        ) : (
-                          <Ionicons
-                            name="apps-outline"
-                            size={32}
-                            color={theme.primary}
-                          />
-                        )}
-                      </View>
-                      <Text
-                        style={[styles.gridLabel, { color: theme.text }]}
-                        numberOfLines={2}
-                      >
-                        {mainCat.name}
-                      </Text>
-                    </>
-                  )}
-                </Pressable>
+                />
               ))}
             </View>
           </View>
@@ -7642,12 +7763,16 @@ export default function HomeScreen({ navigation }: any) {
               ) : (
                 <View style={sheetStyles.categoryList}>
                   {subCategories.map((item) => (
-                    <Pressable
+                    <CategoryGridCard
                       key={item.value}
-                      style={({ pressed }) => [
-                        sheetStyles.categoryCard,
-                        pressed && sheetStyles.categoryCardPressed,
-                      ]}
+                      title={item.label}
+                      imageUrl={item.icon}
+                      cardWidth={categoryCardWidth}
+                      cardHeight={categoryCardHeight}
+                      isDark={isDark}
+                      textColor={theme.text}
+                      surfaceColor={theme.surface}
+                      borderColor={theme.border}
                       onPress={() => {
                         if (!selectedMainCategoryForSheet) return;
 
@@ -7659,37 +7784,7 @@ export default function HomeScreen({ navigation }: any) {
                           subCategories: [item],
                         });
                       }}
-                    >
-                      <View style={sheetStyles.categoryImageWrapper}>
-                        {item.icon ? (
-                          <Image
-                            source={{ uri: item.icon }}
-                            style={sheetStyles.categoryImage}
-                            contentFit="cover"
-                          />
-                        ) : (
-                          <View style={sheetStyles.categoryFallbackIcon}>
-                            <Ionicons
-                              name="grid-outline"
-                              size={26}
-                              color="#F4C430"
-                            />
-                          </View>
-                        )}
-                      </View>
-
-                      <Text style={sheetStyles.categoryLabel} numberOfLines={2}>
-                        {item.label}
-                      </Text>
-
-                      <View style={sheetStyles.arrowCircle}>
-                        <Ionicons
-                          name="chevron-forward"
-                          size={15}
-                          color="#111827"
-                        />
-                      </View>
-                    </Pressable>
+                    />
                   ))}
                 </View>
               )}
@@ -8611,31 +8706,87 @@ const styles = StyleSheet.create({
     marginTop: 24,
     marginBottom: 16,
   },
-  gridContainer: { paddingHorizontal: 12 },
-  grid: { flexDirection: "row", flexWrap: "wrap" },
-  gridItem: {
-    width: "33.33%",
-    alignItems: "center",
-    marginBottom: 20,
-    paddingHorizontal: 4,
+  gridContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 4,
   },
-  gridItemActive: { opacity: 0.7 },
-  gridIconContainer: {
-    width: "100%",
-    aspectRatio: 1,
-    borderRadius: 16,
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 10,
+    rowGap: 10,
+  },
+  categoryCardShadow: {
+    borderRadius: 14,
+    borderWidth: 1,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  categoryCardInner: {
+    flex: 1,
+    borderRadius: 13,
+    overflow: "hidden",
+    position: "relative",
+    justifyContent: "center",
+  },
+  categoryCardImage: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: "64%",
+  },
+  categoryCardFade: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    bottom: 0,
+    width: "68%",
+    zIndex: 1,
+  },
+  categoryCardTextContainer: {
+    width: "54%",
+    paddingLeft: 12,
+    paddingRight: 4,
+    paddingTop: 8,
+    paddingBottom: 14,
+    justifyContent: "center",
+    zIndex: 2,
+  },
+  categoryCardTitle: {
+    fontWeight: "700",
+    letterSpacing: -0.2,
+  },
+  categoryCardWaveContainer: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 30,
+    zIndex: 3,
+  },
+  categoryCardArrowBtn: {
+    position: "absolute",
+    bottom: 7,
+    right: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "#111111",
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 2,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 10,
-    backgroundColor: "#F5F7FA",
-    overflow: "hidden", // Ensures image stays within rounded corners
-  },
-  gridIcon: { width: "85%", height: "85%" },
-  gridLabel: {
-    fontSize: 13,
-    fontWeight: "600",
-    textAlign: "center",
-    lineHeight: 18,
+    zIndex: 4,
   },
 });
 
@@ -8960,7 +9111,7 @@ const sheetStyles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 10,
+    paddingBottom: 14,
   },
 
   emptyText: {
@@ -8971,71 +9122,10 @@ const sheetStyles = StyleSheet.create({
   },
 
   categoryList: {
-    gap: 12,
-  },
-
-  categoryCard: {
     flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#EFEFEF",
-    padding: 8,
-    paddingRight: 14,
-    minHeight: 92,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-
-  categoryCardPressed: {
-    backgroundColor: "#FFFDF5",
-    borderColor: "#F4C430",
-  },
-
-  categoryImageWrapper: {
-    width: 118,
-    height: 76,
-    borderRadius: 12,
-    backgroundColor: "#F7F7F7",
-    overflow: "hidden",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  categoryFallbackIcon: {
-    width: "100%",
-    height: "100%",
-    backgroundColor: "#FFF9E6",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  categoryImage: {
-    width: "100%",
-    height: "100%",
-  },
-
-  categoryLabel: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#111827",
-    lineHeight: 22,
-    marginLeft: 14,
-    marginRight: 10,
-  },
-
-  arrowCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: "#E9EBEE",
-    justifyContent: "center",
-    alignItems: "center",
+    flexWrap: "wrap",
+    columnGap: 10,
+    rowGap: 10,
   },
 
   footerContainer: {

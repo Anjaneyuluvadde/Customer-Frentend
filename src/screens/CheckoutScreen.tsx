@@ -1409,6 +1409,7 @@ export default function CheckoutScreen({ route }: Props) {
             ? Math.min(totalPrice + totalTax, walletBalance)
             : 0,
         promotional_banner_id: promotionalBannerId,
+        platform: Platform.OS === "ios" ? "ios" : "android",
       });
 
       if (!bookingData || !bookingData.id) {
