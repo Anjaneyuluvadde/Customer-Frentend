@@ -13,6 +13,8 @@ export default function BookingScreen({ route }: Props) {
   useEffect(() => {
     navigation.replace("Schedule", {
       services: route.params.services,
+      flashHelpHub: route.params.flashHelpHub,
+      customerLocation: route.params.customerLocation,
     });
   }, []);
 

@@ -613,6 +613,7 @@ import CategoryDetailScreen from "../screens/CategoryDetailScreen";
 import CategoryServicesScreen from "../screens/CategoryServicesScreen";
 import CheckoutScreen from "../screens/CheckoutScreen";
 import ComingSoonScreen from "../screens/ComingSoonScreen";
+import FlashHelpScreen from "../screens/FlashHelpScreen";
 import HomeScreen from "../screens/HomeScreen";
 import LocationAccessScreen from "../screens/LocationAccessScreen";
 import LocationSearchScreen from "../screens/LocationSearchScreen";
@@ -624,7 +625,15 @@ import ScheduleScreen from "../screens/ScheduleScreen";
 import ServiceDetailScreen from "../screens/ServiceDetailScreen";
 
 import { useAuthGuard } from "../hooks/useAuthGuard";
-import { Service } from "../types/service";
+import {
+  FlashHelpAvailability,
+  FlashHelpCatalogue,
+  FlashHelpCoordinates,
+  FlashHelpHub,
+  FlashHelpLocationStatus,
+  MainCategory,
+  Service,
+} from "../types/service";
 
 /* ================= TYPES ================= */
 
@@ -644,6 +653,9 @@ export type SelectedService = {
   quantity?: number;
   main_category_id?: string | null;
   is_addon?: boolean;
+  is_flash_help?: boolean;
+  flash_help_hub_id?: string | null;
+  flash_help_hub_name?: string | null;
 };
 
 export type RootStackParamList = {
@@ -659,12 +671,20 @@ export type RootStackParamList = {
   ServiceDetail: {
     service?: Service;
     serviceId?: string;
+    isFlashHelp?: boolean;
+    flashHelpHub?: FlashHelpHub | null;
+    flashHelpAvailable?: boolean;
+    customerLocation?: FlashHelpCoordinates | null;
   };
   Booking: {
     services: SelectedService[];
+    flashHelpHub?: FlashHelpHub | null;
+    customerLocation?: FlashHelpCoordinates | null;
   };
   Schedule: {
     services: SelectedService[];
+    flashHelpHub?: FlashHelpHub | null;
+    customerLocation?: FlashHelpCoordinates | null;
   };
   Checkout: {
     services: SelectedService[];
@@ -674,6 +694,7 @@ export type RootStackParamList = {
     pincode?: string;
     bookingLatitude?: number | null;
     bookingLongitude?: number | null;
+    flashHelpHub?: FlashHelpHub | null;
   };
   ResetPassword: {
     access_token?: string;
@@ -690,17 +711,63 @@ export type RootStackParamList = {
     mainCategoryName: string;
     mainCategoryId: string;
     subCategories: any[];
+    isFlashHelp?: boolean;
+    flashHelpHub?: FlashHelpHub | null;
+    flashHelpAvailable?: boolean;
+    customerLocation?: FlashHelpCoordinates | null;
+  };
+  FlashHelp: {
+    mainCategory?: MainCategory;
+    initialCatalogue?: FlashHelpCatalogue;
+    initialLocationStatus?: FlashHelpLocationStatus;
+    initialAvailability?: FlashHelpAvailability | null;
+    initialCoords?: FlashHelpCoordinates | null;
   };
 };
 
 export type HomeStackParamList = {
   HomeMain: undefined;
-  ServiceDetail: { service?: Service; serviceId?: string };
-  Booking: { services: SelectedService[] };
-  Schedule: { services: SelectedService[] };
-  Checkout: { services: SelectedService[]; total: number; bookingDateText: string };
+  ServiceDetail: {
+    service?: Service;
+    serviceId?: string;
+    isFlashHelp?: boolean;
+    flashHelpHub?: FlashHelpHub | null;
+    flashHelpAvailable?: boolean;
+    customerLocation?: FlashHelpCoordinates | null;
+  };
+  Booking: {
+    services: SelectedService[];
+    flashHelpHub?: FlashHelpHub | null;
+    customerLocation?: FlashHelpCoordinates | null;
+  };
+  Schedule: {
+    services: SelectedService[];
+    flashHelpHub?: FlashHelpHub | null;
+    customerLocation?: FlashHelpCoordinates | null;
+  };
+  Checkout: {
+    services: SelectedService[];
+    total: number;
+    bookingDateText: string;
+    flashHelpHub?: FlashHelpHub | null;
+  };
   CategoryDetail: { category: string; label: string };
-  CategoryServices: { mainCategoryName: string; mainCategoryId: string; subCategories: any[] };
+  CategoryServices: {
+    mainCategoryName: string;
+    mainCategoryId: string;
+    subCategories: any[];
+    isFlashHelp?: boolean;
+    flashHelpHub?: FlashHelpHub | null;
+    flashHelpAvailable?: boolean;
+    customerLocation?: FlashHelpCoordinates | null;
+  };
+  FlashHelp: {
+    mainCategory?: MainCategory;
+    initialCatalogue?: FlashHelpCatalogue;
+    initialLocationStatus?: FlashHelpLocationStatus;
+    initialAvailability?: FlashHelpAvailability | null;
+    initialCoords?: FlashHelpCoordinates | null;
+  };
   LocationSearch: undefined;
 };
 
@@ -738,6 +805,7 @@ function HomeTabStack() {
       <HomeStack.Screen name="Checkout" component={CheckoutScreen as any} />
       <HomeStack.Screen name="CategoryDetail" component={CategoryDetailScreen as any} />
       <HomeStack.Screen name="CategoryServices" component={CategoryServicesScreen as any} />
+      <HomeStack.Screen name="FlashHelp" component={FlashHelpScreen as any} />
       <HomeStack.Screen name="LocationSearch" component={LocationSearchScreen as any} />
     </HomeStack.Navigator>
   );

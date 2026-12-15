@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useMemo, useState } from "react";
 import { SelectedService } from "../navigation/AppNavigator";
-import { Service } from "../types/service";
+import { FlashHelpCoordinates, FlashHelpHub, Service } from "../types/service";
 
 type BookingCartContextType = {
   cartItems: SelectedService[];
@@ -8,6 +8,10 @@ type BookingCartContextType = {
   removeService: (serviceId: string) => void;
   updateQuantity: (serviceId: string, quantity: number) => void;
   clearCart: () => void;
+  flashHelpHub: FlashHelpHub | null;
+  setFlashHelpHub: (hub: FlashHelpHub | null) => void;
+  flashHelpCoordinates: FlashHelpCoordinates | null;
+  setFlashHelpCoordinates: (coords: FlashHelpCoordinates | null) => void;
   totalPrice: number;
   totalUnits: number;
   totalServices: number;
@@ -73,6 +77,9 @@ export function applyCartRules(prev: SelectedService[], service: Service | Selec
         main_category_id: incomingMainCategoryId,
         is_addon: false,
         quantity: 1,
+        is_flash_help: Boolean((service as any).is_flash_help),
+        flash_help_hub_id: (service as any).flash_help_hub_id ?? null,
+        flash_help_hub_name: (service as any).flash_help_hub_name ?? null,
       } as SelectedService,
     ];
   }
@@ -80,7 +87,9 @@ export function applyCartRules(prev: SelectedService[], service: Service | Selec
 
 export function BookingCartProvider({ children }: { children: React.ReactNode }) {
   const [cartItems, setCartItems] = useState<SelectedService[]>([]);
-
+  const [flashHelpHub, setFlashHelpHub] = useState<FlashHelpHub | null>(null);
+  const [flashHelpCoordinates, setFlashHelpCoordinates] =
+    useState<FlashHelpCoordinates | null>(null);
 
   const addService = (service: Service | SelectedService) => {
     setCartItems((prev) => applyCartRules(prev, service));
@@ -106,6 +115,8 @@ export function BookingCartProvider({ children }: { children: React.ReactNode })
 
   const clearCart = () => {
     setCartItems([]);
+    setFlashHelpHub(null);
+    setFlashHelpCoordinates(null);
   };
 
   const totalPrice = useMemo(() => {
@@ -129,11 +140,22 @@ export function BookingCartProvider({ children }: { children: React.ReactNode })
       removeService,
       updateQuantity,
       clearCart,
+      flashHelpHub,
+      setFlashHelpHub,
+      flashHelpCoordinates,
+      setFlashHelpCoordinates,
       totalPrice,
       totalUnits,
       totalServices,
     }),
-    [cartItems, totalPrice, totalUnits, totalServices]
+    [
+      cartItems,
+      flashHelpHub,
+      flashHelpCoordinates,
+      totalPrice,
+      totalUnits,
+      totalServices,
+    ]
   );
 
   return (

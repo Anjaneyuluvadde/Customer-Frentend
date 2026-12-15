@@ -1,4 +1,9 @@
-import type { MainCategory, Service } from "../types/service";
+import type {
+  FlashHelpAvailability,
+  FlashHelpCatalogue,
+  MainCategory,
+  Service,
+} from "../types/service";
 import { supabase } from "./supabase";
 
 const API_BASE_URL = (
@@ -507,7 +512,7 @@ export async function saveCustomerAddress(data: {
       const errJson = await response.json();
       if (errJson?.detail) message = errJson.detail;
       else if (errJson?.message) message = errJson.message;
-    } catch (_) {}
+    } catch (_) { }
     throw new Error(message);
   }
 
@@ -1008,7 +1013,7 @@ export async function submitCustomerBookingReview(
       try {
         const errText = await response.text();
         if (errText) errorDetail = errText.slice(0, 100);
-      } catch (_) {}
+      } catch (_) { }
     }
     throw new Error(errorDetail);
   }
@@ -1424,4 +1429,131 @@ export async function verifyCustomerAuthOtp(
   }
 
   return result;
+}
+
+/* ================= FLASH HELP ================= */
+
+export async function getFlashHelpCatalogue(): Promise<FlashHelpCatalogue> {
+  if (!API_BASE_URL) {
+    throw new Error("EXPO_PUBLIC_API_URL is not configured");
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/customer/flash-help/catalogue`,
+    {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+      },
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Unable to fetch Flash Help catalogue: HTTP ${response.status}`,
+    );
+  }
+
+  const result: ApiResponse<FlashHelpCatalogue> = await response.json();
+
+  if (!result.success || !result.data) {
+    throw new Error("Invalid Flash Help catalogue response");
+  }
+
+  return {
+    categories: Array.isArray(result.data.categories)
+      ? result.data.categories
+      : [],
+    service_types: Array.isArray(result.data.service_types)
+      ? result.data.service_types
+      : [],
+    services: Array.isArray(result.data.services) ? result.data.services : [],
+  };
+}
+
+export async function checkFlashHelpAvailability(
+  latitude: number,
+  longitude: number,
+): Promise<FlashHelpAvailability> {
+  if (!API_BASE_URL) {
+    throw new Error("EXPO_PUBLIC_API_URL is not configured");
+  }
+
+  const url = `${API_BASE_URL}/api/v1/customer/flash-help/availability?latitude=${encodeURIComponent(
+    String(latitude),
+  )}&longitude=${encodeURIComponent(String(longitude))}`;
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Unable to check Flash Help availability: HTTP ${response.status}`,
+    );
+  }
+
+  const result = await response.json();
+  if (!result || result.success !== true) {
+    throw new Error("Invalid Flash Help availability response");
+  }
+
+  return {
+    available: Boolean(result.available),
+    reason: String(result.reason || ""),
+    hub: result.hub || null,
+    eligible_hubs: Array.isArray(result.eligible_hubs)
+      ? result.eligible_hubs
+      : [],
+    categories: Array.isArray(result.categories) ? result.categories : [],
+    service_types: Array.isArray(result.service_types)
+      ? result.service_types
+      : [],
+    services: Array.isArray(result.services) ? result.services : [],
+    mapped_service_ids: Array.isArray(result.mapped_service_ids)
+      ? result.mapped_service_ids
+      : [],
+  };
+}
+
+export async function checkFlashHelpCapacity(
+  bookingDate: string,
+  hubId: string,
+): Promise<{
+  staff_count: number;
+  booked_slots: Record<string, number>;
+  hub_name?: string | null;
+}> {
+  if (!API_BASE_URL) {
+    throw new Error("EXPO_PUBLIC_API_URL is not configured");
+  }
+
+  const url = `${API_BASE_URL}/api/v1/customer/flash-help/capacity-check?booking_date=${encodeURIComponent(
+    bookingDate,
+  )}&hub_id=${encodeURIComponent(hubId)}`;
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Unable to check Flash Help capacity: HTTP ${response.status}`,
+    );
+  }
+
+  const result = await response.json();
+  return (
+    result.data || {
+      staff_count: 0,
+      booked_slots: {},
+      hub_name: null,
+    }
+  );
 }

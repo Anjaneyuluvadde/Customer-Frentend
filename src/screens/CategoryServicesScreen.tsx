@@ -18,10 +18,14 @@ import Svg, { Path } from "react-native-svg";
 
 import { useTheme } from "../context/ThemeContext";
 import { useBottomNavPadding } from "../hooks/useBottomNavPadding";
-import { getCustomerServices } from "../lib/customerApi";
+import {
+  getCustomerServices,
+  getFlashHelpCatalogue,
+} from "../lib/customerApi";
 import { RootStackParamList } from "../navigation/AppNavigator";
 import { COLORS } from "../theme/colors";
 import { Service } from "../types/service";
+import { FLASH_HELP_OUTSIDE_AREA_MESSAGE } from "../utils/flashHelpUtils";
 
 const DEFAULT_CATEGORY_BANNER = require("../../assets/images/category-banner.png");
 
@@ -35,7 +39,16 @@ type Props = {
 };
 
 export default function CategoryServicesScreen({ route }: Props) {
-  const { mainCategoryName, mainCategoryId, subCategories } = route.params;
+  const {
+    mainCategoryName,
+    mainCategoryId,
+    subCategories,
+    isFlashHelp = false,
+    flashHelpHub = null,
+    flashHelpAvailable = true,
+    customerLocation = null,
+  } = route.params;
+  const isFlashHelpDisabled = Boolean(isFlashHelp && flashHelpAvailable === false);
   const { theme } = useTheme();
   const bottomNavPadding = useBottomNavPadding();
   const navigation = useNavigation<any>();
@@ -55,9 +68,13 @@ export default function CategoryServicesScreen({ route }: Props) {
     );
 
     try {
-      const data = await getCustomerServices({
-        main_category_id: mainCategoryId,
-      });
+      const data = isFlashHelp
+        ? (await getFlashHelpCatalogue()).services.filter(
+            (s) => !mainCategoryId || s.main_category_id === mainCategoryId,
+          )
+        : await getCustomerServices({
+            main_category_id: mainCategoryId,
+          });
 
       console.log(
         "[CUSTOMER FASTAPI] Category services received:",
@@ -74,7 +91,7 @@ export default function CategoryServicesScreen({ route }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [mainCategoryId]);
+  }, [mainCategoryId, isFlashHelp]);
 
   useEffect(() => {
     fetchServices();
@@ -279,6 +296,22 @@ export default function CategoryServicesScreen({ route }: Props) {
         </View>
 
         {/* Loading / Empty / Grouped Services */}
+        {isFlashHelpDisabled && (
+          <View
+            style={{
+              marginTop: 14,
+              backgroundColor: "#FFF8DB",
+              borderColor: "#FFC928",
+              borderWidth: 1.5,
+              borderRadius: 12,
+              padding: 12,
+            }}
+          >
+            <Text style={{ color: "#111827", fontSize: 13, fontWeight: "700" }}>
+              {FLASH_HELP_OUTSIDE_AREA_MESSAGE}
+            </Text>
+          </View>
+        )}
         {loading && services.length === 0 ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={theme.primary} />
@@ -314,12 +347,20 @@ export default function CategoryServicesScreen({ route }: Props) {
                   return (
                     <Pressable
                       key={service.id}
+                      disabled={isFlashHelpDisabled}
                       onPress={() =>
-                        navigation.navigate("ServiceDetail", { service })
+                        navigation.navigate("ServiceDetail", {
+                          service,
+                          isFlashHelp,
+                          flashHelpHub,
+                          flashHelpAvailable,
+                          customerLocation,
+                        })
                       }
                       style={({ pressed }) => [
                         styles.serviceCard,
-                        pressed && styles.serviceCardPressed,
+                        isFlashHelpDisabled && { opacity: 0.6 },
+                        pressed && !isFlashHelpDisabled && styles.serviceCardPressed,
                       ]}
                     >
                       {/* Left: Service Image */}

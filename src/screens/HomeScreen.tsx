@@ -5811,6 +5811,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
 import { Image } from "expo-image";
+import * as Location from "expo-location";
 import React, {
   useCallback,
   useEffect,
@@ -5819,6 +5820,7 @@ import React, {
   useState,
 } from "react";
 import {
+  checkFlashHelpAvailability,
   checkPincodeServiceable,
   getCustomerAppPopups,
   getCustomerConsumedPromotionalBanners,
@@ -5830,6 +5832,7 @@ import {
   getCustomerPromotionalBannerRelations,
   getCustomerPromotionalBanners,
   getCustomerServices,
+  getFlashHelpCatalogue,
   updateCustomerProfile,
 } from "../lib/customerApi";
 
@@ -5877,7 +5880,18 @@ import { useNotification } from "../hooks/useNotification";
 import { supabase, SUPABASE_URL } from "../lib/supabase";
 import LocationService from "../services/LocationService";
 import { COLORS } from "../theme/colors";
-import { MainCategory, Service } from "../types/service";
+import {
+  FlashHelpAvailability,
+  FlashHelpCatalogue,
+  FlashHelpCoordinates,
+  FlashHelpLocationStatus,
+  MainCategory,
+  Service,
+} from "../types/service";
+import {
+  classifyFlashHelpAvailabilityResponse,
+  isFlashHelpCategory,
+} from "../utils/flashHelpUtils";
 import {
   clearClaimedOffer,
   getClaimedOffer,
@@ -6142,6 +6156,20 @@ export default function HomeScreen({ navigation }: any) {
   const [promoBannerServices, setPromoBannerServices] = useState<any[]>([]);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
 
+  // ✅ Flash Help Catalogue & Location Availability State
+  const [flashHelpCatalogue, setFlashHelpCatalogue] =
+    useState<FlashHelpCatalogue>({
+      categories: [],
+      service_types: [],
+      services: [],
+    });
+  const [flashHelpLocationStatus, setFlashHelpLocationStatus] =
+    useState<FlashHelpLocationStatus>("checking");
+  const [flashHelpAvailability, setFlashHelpAvailability] =
+    useState<FlashHelpAvailability | null>(null);
+  const [flashHelpCoords, setFlashHelpCoords] =
+    useState<FlashHelpCoordinates | null>(null);
+
   const checkWelcomeReward = useCallback(async () => {
     try {
       // Safely get the session without forcing a stressful backend refresh
@@ -6260,6 +6288,82 @@ export default function HomeScreen({ navigation }: any) {
   const [selectedMainCategoryForSheet, setSelectedMainCategoryForSheet] =
     useState<MainCategory | null>(null);
   const isFocused = useIsFocused();
+
+  const fetchFlashHelpCatalogueData = useCallback(async () => {
+    try {
+      const catalogue = await getFlashHelpCatalogue();
+      setFlashHelpCatalogue(catalogue);
+    } catch (error) {
+      console.error("[FLASH HELP] Catalogue request failed:", error);
+    }
+  }, []);
+
+  const detectAndCheckFlashHelpLocation = useCallback(async () => {
+    setFlashHelpLocationStatus("checking");
+    try {
+      const { status: existingStatus } =
+        await Location.getForegroundPermissionsAsync();
+      let finalStatus = existingStatus;
+      if (existingStatus !== "granted") {
+        const { status: reqStatus } =
+          await Location.requestForegroundPermissionsAsync();
+        finalStatus = reqStatus;
+      }
+
+      if (finalStatus !== "granted") {
+        setFlashHelpAvailability(null);
+        setFlashHelpCoords(null);
+        setFlashHelpLocationStatus("permission_denied");
+        return;
+      }
+
+      const servicesEnabled = await Location.hasServicesEnabledAsync();
+      if (!servicesEnabled) {
+        setFlashHelpAvailability(null);
+        setFlashHelpCoords(null);
+        setFlashHelpLocationStatus("gps_error");
+        return;
+      }
+
+      let coords: { latitude: number; longitude: number } | null = null;
+      try {
+        const pos = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+        coords = {
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+        };
+      } catch (gpsErr) {
+        console.warn("[FLASH HELP] GPS location fetch failed:", gpsErr);
+        setFlashHelpAvailability(null);
+        setFlashHelpCoords(null);
+        setFlashHelpLocationStatus("gps_error");
+        return;
+      }
+
+      setFlashHelpCoords(coords);
+
+      try {
+        const availability = await checkFlashHelpAvailability(
+          coords.latitude,
+          coords.longitude,
+        );
+        setFlashHelpAvailability(availability);
+        setFlashHelpLocationStatus(
+          classifyFlashHelpAvailabilityResponse(availability),
+        );
+      } catch (apiErr) {
+        console.error("[FLASH HELP] Availability check failed:", apiErr);
+        setFlashHelpAvailability(null);
+        setFlashHelpLocationStatus("api_error");
+      }
+    } catch (err) {
+      console.error("[FLASH HELP] Unexpected location detection error:", err);
+      setFlashHelpAvailability(null);
+      setFlashHelpLocationStatus("gps_error");
+    }
+  }, []);
 
   const fetchServices = useCallback(async () => {
     try {
@@ -7119,7 +7223,12 @@ export default function HomeScreen({ navigation }: any) {
   useEffect(() => {
     const loadAll = async () => {
       try {
-        await Promise.all([fetchMainCategories(), fetchServices()]);
+        await Promise.all([
+          fetchMainCategories(),
+          fetchServices(),
+          fetchFlashHelpCatalogueData(),
+          detectAndCheckFlashHelpLocation(),
+        ]);
 
         await Promise.all([fetchHeroBanners(), fetchPopups()]);
 
@@ -7143,6 +7252,8 @@ export default function HomeScreen({ navigation }: any) {
     fetchHeroBanners,
     fetchPopups,
     fetchMainCategories,
+    fetchFlashHelpCatalogueData,
+    detectAndCheckFlashHelpLocation,
     checkWelcomeReward,
     checkSignupOfferReward,
   ]);
@@ -7256,12 +7367,69 @@ export default function HomeScreen({ navigation }: any) {
     await Promise.all([
       fetchMainCategories(),
       fetchServices(),
+      fetchFlashHelpCatalogueData(),
+      detectAndCheckFlashHelpLocation(),
       fetchHeroBanners(),
       fetchPromotionalBanners(),
       fetchPopups(),
     ]);
     setRefreshing(false);
   };
+
+  const flashHelpCategoryIds = useMemo(() => {
+    const ids = new Set<string>();
+    flashHelpCatalogue.categories.forEach((cat) => {
+      if (cat.id) ids.add(cat.id);
+    });
+    mainCategories.forEach((cat) => {
+      if (isFlashHelpCategory(cat, ids) && cat.id) {
+        ids.add(cat.id);
+      }
+    });
+    return ids;
+  }, [flashHelpCatalogue.categories, mainCategories]);
+
+  // Always display Flash Help categories on the Home Screen regardless of location
+  const displayedMainCategories = useMemo(() => {
+    const merged = new Map<string, MainCategory>();
+    mainCategories.forEach((cat) => {
+      if (cat.id) merged.set(cat.id, cat);
+    });
+    flashHelpCatalogue.categories.forEach((cat) => {
+      if (cat.id && !merged.has(cat.id)) {
+        merged.set(cat.id, cat);
+      }
+    });
+    return Array.from(merged.values()).sort(
+      (a, b) => (a.sort_order ?? 9999) - (b.sort_order ?? 9999),
+    );
+  }, [mainCategories, flashHelpCatalogue.categories]);
+
+  const handleOpenCategorySheet = useCallback(
+    (mainCat: MainCategory) => {
+      if (isFlashHelpCategory(mainCat, flashHelpCategoryIds)) {
+        navigation.navigate("FlashHelp", {
+          mainCategory: mainCat,
+          initialCatalogue: flashHelpCatalogue,
+          initialLocationStatus: flashHelpLocationStatus,
+          initialAvailability: flashHelpAvailability,
+          initialCoords: flashHelpCoords,
+        });
+        return;
+      }
+
+      setSelectedMainCategoryForSheet(mainCat);
+      setCategorySheetVisible(true);
+    },
+    [
+      flashHelpCategoryIds,
+      navigation,
+      flashHelpCatalogue,
+      flashHelpLocationStatus,
+      flashHelpAvailability,
+      flashHelpCoords,
+    ],
+  );
 
   const tabs = useMemo(() => {
     const categoryMap = new Map<string, number>();
@@ -7303,9 +7471,12 @@ export default function HomeScreen({ navigation }: any) {
     }
   }, [tabs, activeCategory]);
 
-  // ✅ Get unique sub-categories for the bottom sheet
+  // ✅ Get unique sub-categories for the bottom sheet (regular categories only; Flash Help uses Admin catalogue/hub mappings)
   const subCategories = useMemo(() => {
     if (!selectedMainCategoryForSheet) return [];
+    if (isFlashHelpCategory(selectedMainCategoryForSheet, flashHelpCategoryIds)) {
+      return [];
+    }
 
     // Use a map to track unique types AND their first found icon
     const typeMap = new Map<
@@ -7366,7 +7537,7 @@ export default function HomeScreen({ navigation }: any) {
     });
 
     return result;
-  }, [services, selectedMainCategoryForSheet]);
+  }, [services, selectedMainCategoryForSheet, flashHelpCategoryIds]);
 
   // ✅ New hook to precalculate all subcategories for all main categories to render on HomeScreen
   const allSubCategoriesByMainCategory = useMemo(() => {
@@ -7376,6 +7547,9 @@ export default function HomeScreen({ navigation }: any) {
     >();
 
     mainCategories.forEach((mainCat) => {
+      if (isFlashHelpCategory(mainCat, flashHelpCategoryIds)) {
+        return;
+      }
       const typeMap = new Map<
         string,
         { label: string; value: string; icon: string | null; order?: number }
@@ -7438,7 +7612,7 @@ export default function HomeScreen({ navigation }: any) {
     });
 
     return result;
-  }, [mainCategories, services]);
+  }, [mainCategories, services, flashHelpCategoryIds]);
 
   const getServicesForCategory = useCallback(
     (categoryValue: string) => {
@@ -7663,13 +7837,13 @@ export default function HomeScreen({ navigation }: any) {
         />
 
         {/* 3. Main Category Grid (Explore all services) */}
-        {mainCategories.length > 0 && (
+        {displayedMainCategories.length > 0 && (
           <View
             style={styles.gridContainer}
             onLayout={(e) => setServicesY(e.nativeEvent.layout.y)}
           >
             <View style={styles.grid}>
-              {mainCategories.map((mainCat) => (
+              {displayedMainCategories.map((mainCat) => (
                 <CategoryGridCard
                   key={mainCat.id}
                   title={mainCat.name}
@@ -7680,10 +7854,7 @@ export default function HomeScreen({ navigation }: any) {
                   textColor={theme.text}
                   surfaceColor={theme.surface}
                   borderColor={theme.border}
-                  onPress={() => {
-                    setSelectedMainCategoryForSheet(mainCat);
-                    setCategorySheetVisible(true);
-                  }}
+                  onPress={() => handleOpenCategorySheet(mainCat)}
                 />
               ))}
             </View>
