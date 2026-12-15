@@ -105,3 +105,55 @@ export interface Service {
    */
   how_it_works?: any;
 }
+
+export interface FlashHelpHub {
+  id: string;
+  building_name: string;
+  address?: string | null;
+  latitude: number;
+  longitude: number;
+  radius_meters: number;
+  distance_meters: number;
+  configured_female_partner_count: number;
+  is_active: boolean;
+}
+
+export interface FlashHelpServiceType {
+  value: string;
+  label: string;
+  icon_url?: string | null;
+  banner_url?: string | null;
+  order?: number;
+  main_category_id?: string | null;
+}
+
+export interface FlashHelpCatalogue {
+  categories: MainCategory[];
+  service_types: FlashHelpServiceType[];
+  services: Service[];
+}
+
+export interface FlashHelpAvailability {
+  available: boolean;
+  reason: string;
+  hub: FlashHelpHub | null;
+  eligible_hubs?: FlashHelpHub[];
+  categories: MainCategory[];
+  service_types: FlashHelpServiceType[];
+  services: Service[];
+  mapped_service_ids: string[];
+}
+
+export type FlashHelpLocationStatus =
+  | "idle"
+  | "checking"
+  | "available"
+  | "unavailable"
+  | "permission_denied"
+  | "gps_error"
+  | "api_error";
+
+export interface FlashHelpCoordinates {
+  latitude: number;
+  longitude: number;
+}

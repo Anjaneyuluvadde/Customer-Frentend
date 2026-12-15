@@ -42,6 +42,7 @@ import {
   getCustomerProfile,
   getCustomerServiceDetails,
   getCustomerServices,
+  getFlashHelpCatalogue,
 } from "../lib/customerApi";
 import { supabase } from "../lib/supabase";
 import {
@@ -50,6 +51,10 @@ import {
 } from "../navigation/AppNavigator";
 import { COLORS } from "../theme/colors";
 import { Service } from "../types/service";
+import {
+  FLASH_HELP_OUTSIDE_AREA_MESSAGE,
+  excludeFlashHelpServices,
+} from "../utils/flashHelpUtils";
 import { getClaimedOffer } from "../utils/priceUtils";
 
 /* ================= TYPES ================= */
@@ -112,9 +117,17 @@ export default function ServiceDetailScreen({ route }: Props) {
   const { checkAuth } = useAuthGuard();
   const insets = useSafeAreaInsets();
   const bottomNavPadding = useBottomNavPadding();
-  const { service: paramService, serviceId } = route.params;
+  const {
+    service: paramService,
+    serviceId,
+    isFlashHelp: paramIsFlashHelp,
+    flashHelpHub: paramFlashHelpHub,
+    flashHelpAvailable: paramFlashHelpAvailable,
+    customerLocation: paramCustomerLocation,
+  } = route.params;
 
   const [service, setService] = useState<Service | null>(paramService || null);
+  const [flashHelpCategoryIds, setFlashHelpCategoryIds] = useState<string[]>([]);
   const [loadingService, setLoadingService] = useState(
     !paramService && !!serviceId,
   );
@@ -134,7 +147,24 @@ export default function ServiceDetailScreen({ route }: Props) {
     addService: addToGlobalCart,
     removeService,
     updateQuantity,
+    flashHelpHub: cartFlashHelpHub,
+    setFlashHelpHub: setCartFlashHelpHub,
+    flashHelpCoordinates: cartFlashHelpCoords,
+    setFlashHelpCoordinates: setCartFlashHelpCoords,
   } = useBookingCart();
+
+  const resolvedFlashHelpHub = paramFlashHelpHub ?? cartFlashHelpHub ?? null;
+  const resolvedCustomerLocation =
+    paramCustomerLocation ?? cartFlashHelpCoords ?? null;
+  const isFlashHelpServiceItem = Boolean(
+    paramIsFlashHelp ||
+      (service?.main_category_id &&
+        flashHelpCategoryIds.includes(service.main_category_id)),
+  );
+  const isFlashHelpBookingBlocked = Boolean(
+    isFlashHelpServiceItem &&
+      (paramFlashHelpAvailable === false || !resolvedFlashHelpHub),
+  );
   const [addons, setAddons] = useState<AddOn[]>([]);
   const [loadingAddons, setLoadingAddons] = useState(true);
 
@@ -328,7 +358,19 @@ export default function ServiceDetailScreen({ route }: Props) {
     setLoadingAddons(true);
     // Fetch Services (keeping existing logic though Add Another Service is removed from UI, might be useful later)
     try {
-      const servicesData = await getCustomerServices();
+      const [servicesData, fhCatalogue] = await Promise.all([
+        getCustomerServices(),
+        getFlashHelpCatalogue().catch(() => ({
+          categories: [],
+          service_types: [],
+          services: [],
+        })),
+      ]);
+
+      const fhCatIds = fhCatalogue.categories
+        .map((c) => c.id)
+        .filter(Boolean);
+      setFlashHelpCategoryIds(fhCatIds);
 
       console.log(
         "[CUSTOMER FASTAPI] Available services received:",
@@ -492,6 +534,7 @@ export default function ServiceDetailScreen({ route }: Props) {
   const handleBookNow = async () => {
     if (loadingAddons) return;
     if (!service) return;
+    if (isFlashHelpBookingBlocked) return;
 
     let effectivePrice = service.price;
     let effectiveLabel = (service as any)?.discount_label ?? null;
@@ -521,19 +564,34 @@ export default function ServiceDetailScreen({ route }: Props) {
       quantity: 1,
       main_category_id: (service as any).main_category_id,
       is_addon: false,
+      is_flash_help: isFlashHelpServiceItem,
+      flash_help_hub_id: resolvedFlashHelpHub?.id ?? null,
+      flash_help_hub_name: resolvedFlashHelpHub?.building_name ?? null,
     } as SelectedService;
+
+    if (isFlashHelpServiceItem) {
+      if (resolvedFlashHelpHub) setCartFlashHelpHub(resolvedFlashHelpHub);
+      if (resolvedCustomerLocation)
+        setCartFlashHelpCoords(resolvedCustomerLocation);
+    }
 
     if (!existing) {
       addToGlobalCart(serviceToAdd);
       nextServices = applyCartRules(nextServices, serviceToAdd);
     }
 
-    if (availableAddons && availableAddons.length > 0) {
+    if (availableAddons && availableAddons.length > 0 && !isFlashHelpServiceItem) {
       setShowAddonsModal(true);
     } else {
       const isAuth = await checkAuth("schedule an appointment");
       if (isAuth) {
-        navigation.navigate("Schedule", { services: nextServices });
+        navigation.navigate("Schedule", {
+          services: nextServices,
+          flashHelpHub: isFlashHelpServiceItem ? resolvedFlashHelpHub : null,
+          customerLocation: isFlashHelpServiceItem
+            ? resolvedCustomerLocation
+            : null,
+        });
       }
     }
   };
@@ -928,25 +986,61 @@ export default function ServiceDetailScreen({ route }: Props) {
           />
 
           {/* ✅ BOOK NOW */}
+          {isFlashHelpBookingBlocked && (
+            <View
+              style={{
+                marginTop: 14,
+                backgroundColor: "#FFF8DB",
+                borderColor: "#FFC928",
+                borderWidth: 1.5,
+                borderRadius: 12,
+                padding: 12,
+              }}
+            >
+              <Text
+                style={{ fontSize: 13, fontWeight: "700", color: "#111827" }}
+              >
+                {FLASH_HELP_OUTSIDE_AREA_MESSAGE}
+              </Text>
+            </View>
+          )}
           <Pressable
             onPress={handleBookNow}
-            disabled={loadingAddons}
+            disabled={loadingAddons || isFlashHelpBookingBlocked}
             style={{
               marginTop: 20,
-              backgroundColor: loadingAddons ? "#ccc" : COLORS.saffron,
+              backgroundColor:
+                loadingAddons || isFlashHelpBookingBlocked
+                  ? "#ccc"
+                  : COLORS.saffron,
               paddingVertical: 16,
               borderRadius: 12,
               alignItems: "center",
             }}
           >
             <Text style={{ fontSize: 16, fontWeight: "700", color: "#000" }}>
-              {loadingAddons ? t("common.loading") : t("serviceDetail.bookNow")}
+              {loadingAddons
+                ? t("common.loading")
+                : isFlashHelpBookingBlocked
+                  ? "Coming Soon to Your Location"
+                  : t("serviceDetail.bookNow")}
             </Text>
           </Pressable>
 
           <SimilarServices
             currentService={service}
-            availableServices={availableServices}
+            availableServices={
+              isFlashHelpServiceItem
+                ? availableServices.filter(
+                    (s) =>
+                      s.main_category_id &&
+                      flashHelpCategoryIds.includes(s.main_category_id),
+                  )
+                : excludeFlashHelpServices(
+                    availableServices,
+                    flashHelpCategoryIds,
+                  )
+            }
           />
 
           <View style={{ marginTop: 24 }}>
@@ -1815,6 +1909,12 @@ export default function ServiceDetailScreen({ route }: Props) {
                           setShowAddonsModal(false);
                           navigation.navigate("Schedule", {
                             services: selectedServices,
+                            flashHelpHub: isFlashHelpServiceItem
+                              ? resolvedFlashHelpHub
+                              : null,
+                            customerLocation: isFlashHelpServiceItem
+                              ? resolvedCustomerLocation
+                              : null,
                           });
                         }
                       }}

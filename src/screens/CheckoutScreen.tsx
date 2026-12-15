@@ -31,10 +31,12 @@ import Header from "../components/Header";
 import LoadingOverlay from "../components/LoadingOverlay";
 import TermsModal from "../components/TermsModal";
 
+import { useBookingCart } from "../context/BookingCartContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useTheme } from "../context/ThemeContext";
 import { useBottomNavPadding } from "../hooks/useBottomNavPadding";
 import {
+  checkFlashHelpAvailability,
   checkPincodeServiceable as apiCheckPincodeServiceable,
   clearCustomerCart,
   createCustomerBooking,
@@ -42,6 +44,7 @@ import {
   getCustomerPolicies,
   getCustomerProfile,
   getCustomerServices,
+  getFlashHelpCatalogue,
   getMyCoupons,
   updateCustomerBookingPayment,
   updateCustomerProfile,
@@ -54,6 +57,8 @@ import {
   SelectedService,
 } from "../navigation/AppNavigator";
 import { COLORS } from "../theme/colors";
+import { FlashHelpHub } from "../types/service";
+import { isFlashHelpServiceList } from "../utils/flashHelpUtils";
 import { clearClaimedOffer, getClaimedOffer } from "../utils/priceUtils";
 
 /* ================= TYPES ================= */
@@ -116,10 +121,38 @@ export default function CheckoutScreen({ route }: Props) {
   const { t } = useLanguage();
   const { theme, isDark } = useTheme();
   const bottomNavPadding = useBottomNavPadding();
-  const { services: initialServices, bookingDateText } = route.params;
+  const {
+    services: initialServices,
+    bookingDateText,
+    flashHelpHub: paramFlashHelpHub,
+  } = route.params;
+  const {
+    flashHelpHub: cartFlashHelpHub,
+    flashHelpCoordinates: cartFlashHelpCoords,
+  } = useBookingCart();
   const [checkoutServices, setCheckoutServices] = useState<SelectedService[]>(
     initialServices || [],
   );
+  const [flashHelpCategoryIds, setFlashHelpCategoryIds] = useState<string[]>([]);
+  const [verifiedFlashHelpHub, setVerifiedFlashHelpHub] =
+    useState<FlashHelpHub | null>(
+      paramFlashHelpHub ?? cartFlashHelpHub ?? null,
+    );
+
+  const isFlashHelpBooking = useMemo(
+    () =>
+      isFlashHelpServiceList(checkoutServices, flashHelpCategoryIds) ||
+      Boolean(paramFlashHelpHub || cartFlashHelpHub),
+    [checkoutServices, flashHelpCategoryIds, paramFlashHelpHub, cartFlashHelpHub],
+  );
+
+  useEffect(() => {
+    getFlashHelpCatalogue()
+      .then((cat) =>
+        setFlashHelpCategoryIds(cat.categories.map((c) => c.id).filter(Boolean)),
+      )
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     // ❌ Removed applyClaimedOfferToCheckout that modifies service prices directly.
@@ -603,9 +636,55 @@ export default function CheckoutScreen({ route }: Props) {
 
   /* ================= PINCODE CHECK FUNCTION ================= */
 
-  const checkPincodeServiceable = async (pin: string) => {
+  const checkPincodeServiceable = useCallback(async (pin: string) => {
     console.log(`[SERVICEABILITY STEP 2] Pincode received: ${pin}`);
     const cleanedPin = pin.trim();
+
+    if (isFlashHelpBooking) {
+      let lat = bookingLatitude;
+      let lng = bookingLongitude;
+      if ((lat === null || lat === undefined || lng === null || lng === undefined) && manualAddress.trim()) {
+        const geocoded = await handleManualGeocode(
+          cleanedPin ? `${manualAddress.trim()}, ${cleanedPin}` : manualAddress.trim(),
+        );
+        if (geocoded) {
+          lat = geocoded.latitude;
+          lng = geocoded.longitude;
+        }
+      }
+      if ((lat === null || lat === undefined || lng === null || lng === undefined) && cartFlashHelpCoords) {
+        lat = cartFlashHelpCoords.latitude;
+        lng = cartFlashHelpCoords.longitude;
+      }
+      if (lat === null || lat === undefined || lng === null || lng === undefined) {
+        setIsPincodeServiceable(false);
+        return;
+      }
+
+      try {
+        setCheckingPincode(true);
+        const avail = await checkFlashHelpAvailability(lat, lng);
+        const mappedIds = new Set(avail.mapped_service_ids || []);
+        const allMapped =
+          checkoutServices.length > 0 &&
+          checkoutServices.every((s) => mappedIds.has(s.id));
+
+        if (avail.available && avail.hub && allMapped) {
+          setVerifiedFlashHelpHub(avail.hub);
+          setIsPincodeServiceable(true);
+        } else {
+          setVerifiedFlashHelpHub(null);
+          setIsPincodeServiceable(false);
+        }
+      } catch (err) {
+        console.error("[FLASH HELP] Checkout availability check failed:", err);
+        setVerifiedFlashHelpHub(null);
+        setIsPincodeServiceable(false);
+      } finally {
+        setCheckingPincode(false);
+      }
+      return;
+    }
 
     if (cleanedPin.length !== 6) {
       setIsPincodeServiceable(false);
@@ -660,11 +739,18 @@ export default function CheckoutScreen({ route }: Props) {
     } finally {
       setCheckingPincode(false);
     }
-  };
+  }, [
+    isFlashHelpBooking,
+    bookingLatitude,
+    bookingLongitude,
+    manualAddress,
+    cartFlashHelpCoords,
+    checkoutServices,
+  ]);
 
   useEffect(() => {
     checkPincodeServiceable(pincode);
-  }, [pincode]);
+  }, [pincode, checkPincodeServiceable]);
 
   /* ================= FETCH COUPON ================= */
 
@@ -1410,6 +1496,13 @@ export default function CheckoutScreen({ route }: Props) {
             : 0,
         promotional_banner_id: promotionalBannerId,
         platform: Platform.OS === "ios" ? "ios" : "android",
+        ...(isFlashHelpBooking && verifiedFlashHelpHub
+          ? {
+              hub_name: verifiedFlashHelpHub.building_name,
+              flash_help_hub_id: verifiedFlashHelpHub.id,
+              booking_type: "FLASH_HELP",
+            }
+          : {}),
       });
 
       if (!bookingData || !bookingData.id) {

@@ -36,12 +36,14 @@ import {
 import AnimatedGradientBorder from "../components/AnimatedGradientBorder";
 import Header from "../components/Header";
 import LoadingOverlay from "../components/LoadingOverlay";
+import { useBookingCart } from "../context/BookingCartContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useTheme } from "../context/ThemeContext";
 import { useBottomNavPadding } from "../hooks/useBottomNavPadding";
 import { useNotification } from "../hooks/useNotification";
 // import { supabase } from "../lib/supabase";
 import {
+  checkFlashHelpAvailability,
   checkPincodeServiceable as apiCheckPincodeServiceable,
   getCustomerAddons,
   getCustomerAddresses,
@@ -52,6 +54,7 @@ import {
   getCustomerScheduleConfig,
   getCustomerScheduleDateBookings,
   getCustomerServices,
+  getFlashHelpCatalogue,
   saveCustomerAddress,
   updateCustomerProfile,
 } from "../lib/customerApi";
@@ -61,7 +64,11 @@ import {
 } from "../navigation/AppNavigator";
 import LocationService from "../services/LocationService";
 import { COLORS } from "../theme/colors";
-import { Service } from "../types/service";
+import { FlashHelpHub, Service } from "../types/service";
+import {
+  excludeFlashHelpServices,
+  isFlashHelpServiceList,
+} from "../utils/flashHelpUtils";
 
 /* ================= ROUTE ================= */
 
@@ -396,11 +403,28 @@ export default function ScheduleScreen({ route }: ScheduleScreenProps) {
   };
 
   const services = route.params?.services || [];
+  const {
+    flashHelpHub: cartFlashHelpHub,
+    setFlashHelpHub: setCartFlashHelpHub,
+    flashHelpCoordinates: cartFlashHelpCoords,
+  } = useBookingCart();
+  const paramFlashHelpHub = route.params?.flashHelpHub ?? null;
+  const paramCustomerLocation = route.params?.customerLocation ?? null;
 
   const [selectedServices, setSelectedServices] =
     useState<SelectedService[]>(services);
 
   const [editServices, setEditServices] = useState<SelectedService[]>(services);
+  const [flashHelpCategoryIds, setFlashHelpCategoryIds] = useState<string[]>([]);
+  const [activeFlashHelpHub, setActiveFlashHelpHub] =
+    useState<FlashHelpHub | null>(paramFlashHelpHub ?? cartFlashHelpHub ?? null);
+
+  const isFlashHelpBooking = useMemo(
+    () =>
+      isFlashHelpServiceList(selectedServices, flashHelpCategoryIds) ||
+      Boolean(paramFlashHelpHub || cartFlashHelpHub),
+    [selectedServices, flashHelpCategoryIds, paramFlashHelpHub, cartFlashHelpHub],
+  );
 
   useEffect(() => {
     // ❌ Removed applyClaimedOfferToSchedule that modifies service prices directly.
@@ -859,8 +883,18 @@ export default function ScheduleScreen({ route }: ScheduleScreenProps) {
 
   const fetchData = useCallback(async () => {
     try {
-      const servicesData = await getCustomerServices();
+      const [servicesData, fhCatalogue] = await Promise.all([
+        getCustomerServices(),
+        getFlashHelpCatalogue().catch(() => ({
+          categories: [],
+          service_types: [],
+          services: [],
+        })),
+      ]);
       if (servicesData) setAllServices(servicesData);
+      setFlashHelpCategoryIds(
+        fhCatalogue.categories.map((c) => c.id).filter(Boolean),
+      );
     } catch (e) {
       console.error("[CUSTOMER FASTAPI] Error fetching services:", e);
     }
@@ -1195,6 +1229,83 @@ export default function ScheduleScreen({ route }: ScheduleScreenProps) {
       checkRequestId.current += 1;
       const currentRequestId = checkRequestId.current;
 
+      if (isFlashHelpBooking) {
+        let lat = bookingLatitude;
+        let lng = bookingLongitude;
+
+        if ((lat === null || lat === undefined || lng === null || lng === undefined) && addressStr.trim()) {
+          const geocoded = await handleManualGeocode(
+            cleanedPin ? `${addressStr.trim()}, ${cleanedPin}` : addressStr.trim(),
+          );
+          if (currentRequestId !== checkRequestId.current) return;
+          if (geocoded) {
+            lat = geocoded.latitude;
+            lng = geocoded.longitude;
+          }
+        }
+
+        if (lat === null || lat === undefined || lng === null || lng === undefined) {
+          if (paramCustomerLocation) {
+            lat = paramCustomerLocation.latitude;
+            lng = paramCustomerLocation.longitude;
+          } else if (cartFlashHelpCoords) {
+            lat = cartFlashHelpCoords.latitude;
+            lng = cartFlashHelpCoords.longitude;
+          }
+        }
+
+        if (lat === null || lat === undefined || lng === null || lng === undefined) {
+          setIsPincodeServiceable(false);
+          setIsPincodeInArea(false);
+          setIsHubCapacityAvailable(false);
+          setCategoryStaffCount(0);
+          return;
+        }
+
+        try {
+          setCheckingPincode(true);
+          const avail = await checkFlashHelpAvailability(lat, lng);
+          if (currentRequestId !== checkRequestId.current) return;
+
+          const mappedIds = new Set(avail.mapped_service_ids || []);
+          const allSelectedMapped =
+            selectedServices.length > 0 &&
+            selectedServices.every((s) => mappedIds.has(s.id));
+
+          if (avail.available && avail.hub && allSelectedMapped) {
+            setActiveFlashHelpHub(avail.hub);
+            setCartFlashHelpHub(avail.hub);
+            setSelectedHubName(avail.hub.building_name);
+            setIsPincodeInArea(true);
+            const partnerCount = Number(
+              avail.hub.configured_female_partner_count || 0,
+            );
+            setCategoryStaffCount(partnerCount);
+            setIsPincodeServiceable(partnerCount > 0);
+            setIsHubCapacityAvailable(partnerCount > 0);
+          } else {
+            setActiveFlashHelpHub(null);
+            setSelectedHubName("");
+            setIsPincodeInArea(false);
+            setCategoryStaffCount(0);
+            setIsPincodeServiceable(false);
+            setIsHubCapacityAvailable(false);
+          }
+        } catch (err) {
+          if (currentRequestId !== checkRequestId.current) return;
+          console.error("[FLASH HELP] Schedule availability check failed:", err);
+          setActiveFlashHelpHub(null);
+          setIsPincodeServiceable(false);
+          setIsPincodeInArea(false);
+          setIsHubCapacityAvailable(false);
+        } finally {
+          if (currentRequestId === checkRequestId.current) {
+            setCheckingPincode(false);
+          }
+        }
+        return;
+      }
+
       if (cleanedPin.length !== 6) {
         setIsPincodeServiceable(false);
         setIsPincodeInArea(false);
@@ -1263,7 +1374,17 @@ export default function ScheduleScreen({ route }: ScheduleScreenProps) {
         }
       }
     },
-    [resolveHubFromLocation, fetchHubCategoryStaffCount, selectedServices],
+    [
+      isFlashHelpBooking,
+      bookingLatitude,
+      bookingLongitude,
+      paramCustomerLocation,
+      cartFlashHelpCoords,
+      setCartFlashHelpHub,
+      resolveHubFromLocation,
+      fetchHubCategoryStaffCount,
+      selectedServices,
+    ],
   );
 
   useEffect(() => {
@@ -1312,8 +1433,15 @@ export default function ScheduleScreen({ route }: ScheduleScreenProps) {
       const newDuration = totalDurationMinutes || 45;
       const candidateEnd = candidateStart + newDuration + 60; // candidate duration + 1 hr buffer
 
-      // 1. Filter active dateBookings matching selected service category
+      // 1. Filter active dateBookings matching selected service category (and hub for Flash Help)
       const categoryBookings = dateBookings.filter((b) => {
+        if (isFlashHelpBooking && activeFlashHelpHub?.building_name) {
+          const bHub = String(b.hub_name || "").trim().toLowerCase();
+          const targetHub = activeFlashHelpHub.building_name.trim().toLowerCase();
+          if (bHub !== targetHub) {
+            return false;
+          }
+        }
         let bServices: any[] = [];
         if (b.services) {
           try {
@@ -1397,7 +1525,14 @@ export default function ScheduleScreen({ route }: ScheduleScreenProps) {
 
       return false; // Slot is ENABLED
     },
-    [dateBookings, categoryStaffCount, totalDurationMinutes, selectedServices],
+    [
+      dateBookings,
+      categoryStaffCount,
+      totalDurationMinutes,
+      selectedServices,
+      isFlashHelpBooking,
+      activeFlashHelpHub,
+    ],
   );
 
   // Compute available time slots (all times default + custom sorted)
@@ -2428,10 +2563,14 @@ export default function ScheduleScreen({ route }: ScheduleScreenProps) {
                   {!checkingPincode && (
                     <Text style={styles.serviceSubText} numberOfLines={1}>
                       {isPincodeServiceable
-                        ? "You can continue with booking."
-                        : isPincodeInArea
-                          ? "This service is currently unavailable in your area."
-                          : "We will be available soon in your area."}
+                        ? isFlashHelpBooking && activeFlashHelpHub
+                          ? `Available via ${activeFlashHelpHub.building_name} (${Math.round(activeFlashHelpHub.distance_meters)}m)`
+                          : "You can continue with booking."
+                        : isFlashHelpBooking
+                          ? "Outside Flash Help service radius."
+                          : isPincodeInArea
+                            ? "This service is currently unavailable in your area."
+                            : "We will be available soon in your area."}
                     </Text>
                   )}
                 </View>
@@ -2766,6 +2905,7 @@ export default function ScheduleScreen({ route }: ScheduleScreenProps) {
               pincode: pincode.trim(),
               bookingLatitude,
               bookingLongitude,
+              flashHelpHub: isFlashHelpBooking ? activeFlashHelpHub : null,
             });
           }}
         >
@@ -2811,7 +2951,14 @@ export default function ScheduleScreen({ route }: ScheduleScreenProps) {
                 </View>
 
                 <ScrollView style={{ marginTop: 20 }}>
-                  {allServices.map((s) => {
+                  {(isFlashHelpBooking
+                    ? allServices.filter(
+                        (s) =>
+                          s.main_category_id &&
+                          flashHelpCategoryIds.includes(s.main_category_id),
+                      )
+                    : excludeFlashHelpServices(allServices, flashHelpCategoryIds)
+                  ).map((s) => {
                     const exists = editServices.some((x) => x.id === s.id);
 
                     return (
