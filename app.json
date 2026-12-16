@@ -2,7 +2,7 @@
   "expo": {
     "name": "The Neatify Team",
     "slug": "the-neatify-team-app",
-    "version": "1.0.14",
+    "version": "1.0.15",
     "orientation": "portrait",
     "scheme": "theneatifyteam",
     "icon": "./assets/images/icon.png",
@@ -31,7 +31,7 @@
           "apiKey": "AIzaSyC7CFBCBSfRPefwPvAGfqwhN0JF1EmKBbI"
         }
       },
-      "versionCode": 18,
+      "versionCode": 19,
       "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
       "intentFilters": [
         {
