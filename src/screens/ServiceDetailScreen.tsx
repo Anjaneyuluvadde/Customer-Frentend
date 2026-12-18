@@ -50,7 +50,7 @@ import {
   SelectedService,
 } from "../navigation/AppNavigator";
 import { COLORS } from "../theme/colors";
-import { Service } from "../types/service";
+import { Service, ServiceCustomerRequirement } from "../types/service";
 import {
   FLASH_HELP_OUTSIDE_AREA_MESSAGE,
   excludeFlashHelpServices,
@@ -106,6 +106,79 @@ const parseTextList = (text: string): string[] => {
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
+};
+
+type MaterialCommunityIconName = keyof typeof MaterialCommunityIcons.glyphMap;
+
+const FALLBACK_REQUIREMENT_ICON: MaterialCommunityIconName =
+  "check-circle-outline";
+
+const getValidRequirementIcon = (
+  iconName: unknown,
+): MaterialCommunityIconName => {
+  if (typeof iconName !== "string") return FALLBACK_REQUIREMENT_ICON;
+  const trimmed = iconName.trim();
+  if (
+    trimmed &&
+    MaterialCommunityIcons.glyphMap &&
+    Object.prototype.hasOwnProperty.call(
+      MaterialCommunityIcons.glyphMap,
+      trimmed,
+    )
+  ) {
+    return trimmed as MaterialCommunityIconName;
+  }
+  return FALLBACK_REQUIREMENT_ICON;
+};
+
+const normalizeCustomerRequirements = (
+  rawRequirements: Service["customer_requirements"] | string | unknown,
+): ServiceCustomerRequirement[] => {
+  let parsed: unknown = rawRequirements;
+
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return [];
+    }
+  }
+
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    return [];
+  }
+
+  return parsed
+    .filter(
+      (item): item is Record<string, unknown> =>
+        Boolean(item) && typeof item === "object",
+    )
+    .map((item, index) => {
+      const title = typeof item.title === "string" ? item.title.trim() : "";
+      const description =
+        typeof item.description === "string" ? item.description.trim() : "";
+      const parsedSortOrder =
+        typeof item.sort_order === "number"
+          ? item.sort_order
+          : Number(item.sort_order);
+      const sort_order = Number.isFinite(parsedSortOrder)
+        ? parsedSortOrder
+        : Number.MAX_SAFE_INTEGER;
+
+      return {
+        title,
+        description,
+        icon: getValidRequirementIcon(item.icon),
+        sort_order,
+        originalIndex: index,
+      };
+    })
+    .filter((item) => item.title.length > 0)
+    .sort(
+      (a, b) =>
+        a.sort_order - b.sort_order || a.originalIndex - b.originalIndex,
+    )
+    .map(({ originalIndex: _originalIndex, ...requirement }) => requirement);
 };
 
 /* ================= COMPONENT ================= */
@@ -175,6 +248,11 @@ export default function ServiceDetailScreen({ route }: Props) {
 
   // ✅ Active FAQ State
   const [activeFaqId, setActiveFaqId] = useState<number>(1);
+
+  const customerRequirements = useMemo(
+    () => normalizeCustomerRequirements(service?.customer_requirements),
+    [service?.customer_requirements],
+  );
 
   /* ✅ PRICE FORMATTER */
   const formatPrice = (value: any) => {
@@ -1285,136 +1363,82 @@ export default function ServiceDetailScreen({ route }: Props) {
             {/* <ServiceEquipmentSection equipmentData={getEquipmentForService(service)} /> */}
 
             {/* 3. What We Need From You */}
-            <Text
-              style={{
-                fontSize: 22,
-                fontWeight: "800",
-                color: theme.text,
-                marginBottom: 4,
-              }}
-            >
-              What We Need From You
-            </Text>
-            <Text
-              style={{ fontSize: 14, color: theme.textLight, marginBottom: 16 }}
-            >
-              A few simple things to help us get started
-            </Text>
-            <View
-              style={{
-                backgroundColor: theme.surface,
-                borderRadius: 16,
-                padding: 16,
-                borderWidth: 1,
-                borderColor: theme.border,
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.05,
-                shadowRadius: 8,
-                elevation: 2,
-                marginBottom: 32,
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginBottom: 16,
-                }}
-              >
-                <View style={{ marginRight: 12 }}>
-                  <MaterialCommunityIcons
-                    name="bucket-outline"
-                    size={28}
-                    color={theme.text}
-                  />
+            {customerRequirements.length > 0 && (
+              <>
+                <Text
+                  style={{
+                    fontSize: 22,
+                    fontWeight: "800",
+                    color: theme.text,
+                    marginBottom: 4,
+                  }}
+                >
+                  What We Need From You
+                </Text>
+                <Text
+                  style={{ fontSize: 14, color: theme.textLight, marginBottom: 16 }}
+                >
+                  A few simple things to help us get started
+                </Text>
+                <View
+                  style={{
+                    backgroundColor: theme.surface,
+                    borderRadius: 16,
+                    padding: 16,
+                    borderWidth: 1,
+                    borderColor: theme.border,
+                    shadowColor: "#000",
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.05,
+                    shadowRadius: 8,
+                    elevation: 2,
+                    marginBottom: 32,
+                  }}
+                >
+                  {customerRequirements.map((requirement, index) => (
+                    <View
+                      key={`${requirement.title}-${requirement.sort_order}-${index}`}
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        marginBottom:
+                          index < customerRequirements.length - 1 ? 16 : 0,
+                      }}
+                    >
+                      <View style={{ marginRight: 12 }}>
+                        <MaterialCommunityIcons
+                          name={requirement.icon as MaterialCommunityIconName}
+                          size={28}
+                          color={theme.text}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          style={{
+                            fontSize: 16,
+                            fontWeight: "700",
+                            color: theme.text,
+                          }}
+                        >
+                          {requirement.title}
+                        </Text>
+                        {requirement.description ? (
+                          <Text
+                            style={{
+                              fontSize: 13,
+                              color: theme.textLight,
+                              marginTop: 2,
+                            }}
+                          >
+                            {requirement.description}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </View>
+                  ))}
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={{
-                      fontSize: 16,
-                      fontWeight: "700",
-                      color: theme.text,
-                    }}
-                  >
-                    Bucket & Water
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      color: theme.textLight,
-                      marginTop: 2,
-                    }}
-                  >
-                    Keep sufficient water ready
-                  </Text>
-                </View>
-              </View>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginBottom: 16,
-                }}
-              >
-                <View style={{ marginRight: 12 }}>
-                  <MaterialCommunityIcons
-                    name="power-plug-outline"
-                    size={28}
-                    color={theme.text}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={{
-                      fontSize: 16,
-                      fontWeight: "700",
-                      color: theme.text,
-                    }}
-                  >
-                    Power Point
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      color: theme.textLight,
-                      marginTop: 2,
-                    }}
-                  >
-                    Provide access when needed
-                  </Text>
-                </View>
-              </View>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <View style={{ marginRight: 12 }}>
-                  <MaterialCommunityIcons
-                    name="ladder"
-                    size={28}
-                    color={theme.text}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={{
-                      fontSize: 16,
-                      fontWeight: "700",
-                      color: theme.text,
-                    }}
-                  >
-                    Ladder / Stool
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      color: theme.textLight,
-                      marginTop: 2,
-                    }}
-                  >
-                    Keep a safe one available
-                  </Text>
-                </View>
-              </View>
-            </View>
+              </>
+            )}
 
             {/* 4. Customer Rating */}
             <Text
