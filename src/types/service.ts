@@ -104,6 +104,18 @@ export interface Service {
    * Dynamic JSON column for How it works section
    */
   how_it_works?: any;
+
+  /**
+   * Dynamic JSON column for What We Need From You section
+   */
+  customer_requirements?: ServiceCustomerRequirement[] | null;
+}
+
+export interface ServiceCustomerRequirement {
+  title: string;
+  description: string;
+  icon: string;
+  sort_order: number;
 }
 
 export interface FlashHelpHub {
