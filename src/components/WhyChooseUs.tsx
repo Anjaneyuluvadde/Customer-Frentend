@@ -58,7 +58,7 @@ const DEFAULT_DATA: WhyChooseUsData = {
   bottom_title: "Sparkling Clean in a Flash ⚡",
   bottom_desc:
     "Short on time? Let our top-rated professionals refresh your home instantly with our signature Express Cleaning service.",
-  bottom_button_text: "Book Express Clean Now",
+  bottom_button_text: "Book Flash Help Services Now",
 };
 
 export default function WhyChooseUs({ onBookNow }: WhyChooseUsProps) {

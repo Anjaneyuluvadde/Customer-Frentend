@@ -7819,38 +7819,31 @@ export default function HomeScreen({ navigation }: any) {
     return () => clearInterval(interval);
   }, [showPopup, popupType, appPopups.length]);
 
-  const navigateToExpressCleaning = useCallback(() => {
-    // Check if it's a specific service
-    const expressService = services.find((s) =>
-      s.title?.toLowerCase().includes("express"),
+  const navigateToFlashHelp = useCallback(() => {
+    const flashHelpCategory = displayedMainCategories.find((cat) =>
+      isFlashHelpCategory(cat, flashHelpCategoryIds),
     );
-    if (expressService) {
-      navigation.navigate("ServiceDetail", { service: expressService });
+    if (flashHelpCategory) {
+      handleOpenCategorySheet(flashHelpCategory);
       return;
     }
 
-    // Check if it's a main category
-    const expressCategory = mainCategories.find((c) =>
-      c.name.toLowerCase().includes("express"),
-    );
-    if (expressCategory) {
-      const subs = allSubCategoriesByMainCategory.get(expressCategory.id) || [];
-      navigation.navigate("CategoryServices", {
-        mainCategoryName: expressCategory.name,
-        mainCategoryId: expressCategory.id,
-        subCategories: subs,
-      });
-      return;
-    }
-
-    // Fallback
-    scrollRef.current?.scrollTo({ y: servicesY || 0, animated: true });
+    navigation.navigate("FlashHelp", {
+      mainCategory: flashHelpCatalogue.categories[0],
+      initialCatalogue: flashHelpCatalogue,
+      initialLocationStatus: flashHelpLocationStatus,
+      initialAvailability: flashHelpAvailability,
+      initialCoords: flashHelpCoords,
+    });
   }, [
-    services,
-    mainCategories,
-    allSubCategoriesByMainCategory,
+    displayedMainCategories,
+    flashHelpCategoryIds,
+    handleOpenCategorySheet,
     navigation,
-    servicesY,
+    flashHelpCatalogue,
+    flashHelpLocationStatus,
+    flashHelpAvailability,
+    flashHelpCoords,
   ]);
 
   const isSearching = searchText.trim().length > 0;
@@ -7973,7 +7966,7 @@ export default function HomeScreen({ navigation }: any) {
             )}
 
             {/* 4. Why Choose Neatify Section */}
-            <WhyChooseUs onBookNow={navigateToExpressCleaning} />
+            <WhyChooseUs onBookNow={navigateToFlashHelp} />
           </>
         )}
       </ScrollView>
