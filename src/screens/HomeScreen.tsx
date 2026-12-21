@@ -5866,7 +5866,6 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 import AnimatedGradientBorder from "../components/AnimatedGradientBorder";
 
 import Header from "../components/Header";
-import HomeHero from "../components/HomeHero";
 import LoadingOverlay from "../components/LoadingOverlay";
 import PromotionalBannerSlider, {
   PromotionalBanner,
@@ -5971,8 +5970,8 @@ const CategoryGridCard = React.memo(function CategoryGridCard({
 
   const cardBg = isDark ? surfaceColor : "#FFFFFF";
   const fadeEndColor = isDark ? "rgba(31,41,55,0)" : "rgba(255,255,255,0)";
-  const fontSize = cardWidth < 160 ? 13 : 14;
-  const lineHeight = cardWidth < 160 ? 16 : 17.5;
+  const fontSize = cardWidth < 160 ? 14 : 15.5;
+  const lineHeight = cardWidth < 160 ? 18 : 19.5;
 
   return (
     <Pressable
@@ -5985,7 +5984,7 @@ const CategoryGridCard = React.memo(function CategoryGridCard({
           width: cardWidth,
           height: cardHeight,
           backgroundColor: cardBg,
-          borderColor: isDark ? borderColor : "#EAECEF",
+          borderColor: isDark ? borderColor : "#ECEFF3",
           opacity: pressed ? 0.94 : 1,
           transform: [{ scale: pressed ? 0.985 : 1 }],
         },
@@ -6002,10 +6001,10 @@ const CategoryGridCard = React.memo(function CategoryGridCard({
           onError={() => setImageError(true)}
         />
 
-        {/* Smooth Left-to-Right Bright Fade so text on the left stays crisp */}
+        {/* Smooth Left-to-Right Fade so text on the left stays crisp */}
         <LinearGradient
           colors={[cardBg, cardBg, fadeEndColor]}
-          locations={[0, 0.5, 1]}
+          locations={[0, 0.44, 1]}
           start={{ x: 0, y: 0.5 }}
           end={{ x: 1, y: 0.5 }}
           style={styles.categoryCardFade}
@@ -6030,35 +6029,101 @@ const CategoryGridCard = React.memo(function CategoryGridCard({
           </Text>
         </View>
 
-        {/* Bottom-Left Yellow-and-Black Curved Accent */}
-        <View style={styles.categoryCardWaveContainer} pointerEvents="none">
-          <Svg
-            width="100%"
-            height="100%"
-            viewBox="0 0 200 32"
-            preserveAspectRatio="none"
-          >
-            <Path
-              d="M0,4 C32,23 85,29 148,32 L0,32 Z"
-              fill="#FFC928"
-            />
-            <Path
-              d="M0,14 C28,26 68,30 112,32 L0,32 Z"
-              fill="#111111"
-            />
-          </Svg>
-        </View>
-
         {/* Circular Arrow Button near Bottom-Right Corner */}
         <View style={styles.categoryCardArrowBtn} pointerEvents="none">
           <Ionicons
             name="chevron-forward"
-            size={14}
+            size={15}
             color="#FFFFFF"
             style={{ marginLeft: 1 }}
           />
         </View>
       </View>
+    </Pressable>
+  );
+});
+
+const MainCategoryGridCard = React.memo(function MainCategoryGridCard({
+  title,
+  imageUrl,
+  cardWidth,
+  cardHeight,
+  isDark,
+  textColor,
+  surfaceColor,
+  borderColor,
+  onPress,
+}: CategoryGridCardProps) {
+  const [imageError, setImageError] = useState(false);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [imageUrl]);
+
+  const rawUrl = typeof imageUrl === "string" ? imageUrl.trim() : "";
+  const isValidRemoteUrl =
+    rawUrl.length > 0 && /^(https?:\/\/|data:image\/|file:\/\/)/i.test(rawUrl);
+  const imageSource =
+    isValidRemoteUrl && !imageError ? { uri: rawUrl } : FALLBACK_CATEGORY_IMAGE;
+
+  const cardBg = isDark ? surfaceColor : "#FFFFFF";
+  const fontSize = cardWidth < 160 ? 14 : 15.5;
+  const lineHeight = cardWidth < 160 ? 18 : 20;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      style={({ pressed }) => [
+        styles.mainCategoryCard,
+        {
+          width: cardWidth,
+          opacity: pressed ? 0.92 : 1,
+          transform: [{ scale: pressed ? 0.985 : 1 }],
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.mainCategoryImageShadow,
+          {
+            width: cardWidth,
+            height: cardHeight,
+            backgroundColor: cardBg,
+            borderWidth: isDark ? 1 : 0,
+            borderColor: isDark ? borderColor : "transparent",
+          },
+        ]}
+      >
+        <View
+          style={[styles.mainCategoryImageInner, { backgroundColor: cardBg }]}
+        >
+          <Image
+            source={imageSource}
+            style={styles.mainCategoryImage}
+            contentFit="cover"
+            transition={200}
+            cachePolicy="memory-disk"
+            onError={() => setImageError(true)}
+          />
+        </View>
+      </View>
+
+      <Text
+        style={[
+          styles.mainCategoryTitle,
+          {
+            color: isDark ? textColor : "#111827",
+            fontSize,
+            lineHeight,
+          },
+        ]}
+        numberOfLines={3}
+        ellipsizeMode="tail"
+      >
+        {title}
+      </Text>
     </Pressable>
   );
 });
@@ -6069,12 +6134,12 @@ export default function HomeScreen({ navigation }: any) {
   const { width: windowWidth } = useWindowDimensions();
   const { width: categoryCardWidth, height: categoryCardHeight } = useMemo(() => {
     const horizontalPadding = 16;
-    const columnGap = 10;
+    const columnGap = 12;
     const cardWidth = Math.floor(
       (windowWidth - horizontalPadding * 2 - columnGap) / 2,
     );
     const cardHeight = Math.round(
-      Math.max(92, Math.min(118, cardWidth * 0.56)),
+      Math.max(98, Math.min(118, cardWidth * 0.58)),
     );
     return { width: cardWidth, height: cardHeight };
   }, [windowWidth]);
@@ -6244,7 +6309,7 @@ export default function HomeScreen({ navigation }: any) {
       (Boolean(signupOfferInfo.id) && s.id === signupOfferInfo.id) ||
       (Boolean(signupOfferInfo.title) &&
         s.title?.toLowerCase().trim() ===
-          signupOfferInfo.title?.toLowerCase().trim());
+        signupOfferInfo.title?.toLowerCase().trim());
 
     // Step 1: Search services already loaded into Home Screen state.
     let matchingSvc = services.find(isMatchingService);
@@ -6623,10 +6688,10 @@ export default function HomeScreen({ navigation }: any) {
 
             console.log(
               `[PROMO] NEW USER campaign check | ` +
-                `signup:${userCreatedAt.toISOString()} | ` +
-                `start:${offerStart?.toISOString()} | ` +
-                `end:${offerEnd?.toISOString()} | ` +
-                `eligible:${signupWithinCampaign}`,
+              `signup:${userCreatedAt.toISOString()} | ` +
+              `start:${offerStart?.toISOString()} | ` +
+              `end:${offerEnd?.toISOString()} | ` +
+              `eligible:${signupWithinCampaign}`,
             );
 
             // User did not register during this campaign
@@ -6832,10 +6897,10 @@ export default function HomeScreen({ navigation }: any) {
 
           console.log(
             `[PROMO] Selected service NEW USER check | ` +
-              `signup:${userCreatedAt.toISOString()} | ` +
-              `start:${offerStart?.toISOString()} | ` +
-              `end:${offerEnd?.toISOString()} | ` +
-              `eligible:${signupWithinCampaign}`,
+            `signup:${userCreatedAt.toISOString()} | ` +
+            `start:${offerStart?.toISOString()} | ` +
+            `end:${offerEnd?.toISOString()} | ` +
+            `eligible:${signupWithinCampaign}`,
           );
 
           if (!signupWithinCampaign) {
@@ -7139,10 +7204,10 @@ export default function HomeScreen({ navigation }: any) {
 
                 console.log(
                   `[Banner] NEW USER date check | ` +
-                    `signup:${userCreatedAt.toISOString()} | ` +
-                    `start:${offerStart.toISOString()} | ` +
-                    `end:${offerEnd.toISOString()} | ` +
-                    `eligible:${customerEligible}`,
+                  `signup:${userCreatedAt.toISOString()} | ` +
+                  `start:${offerStart.toISOString()} | ` +
+                  `end:${offerEnd.toISOString()} | ` +
+                  `eligible:${customerEligible}`,
                 );
               }
             }
@@ -7788,6 +7853,12 @@ export default function HomeScreen({ navigation }: any) {
     servicesY,
   ]);
 
+  const isSearching = searchText.trim().length > 0;
+  const searchResults = useMemo(
+    () => (isSearching ? getServicesForCategory("ALL") : []),
+    [isSearching, getServicesForCategory],
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <SafeAreaView
@@ -7806,6 +7877,7 @@ export default function HomeScreen({ navigation }: any) {
         onScroll={(e) => setShowGoUp(e.nativeEvent.contentOffset.y > 200)}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -7820,49 +7892,90 @@ export default function HomeScreen({ navigation }: any) {
           bottomNavPadding,
         ]}
       >
-        {/* 1. Header (Logo + Search) */}
-        <Header />
-
-        {/* 2. Hero Slider */}
-        <HomeHero
-          onBookNow={navigateToExpressCleaning}
-          heroImages={heroBanners}
+        {/* 1. Compact Header (Greeting, Location, Profile, Search) */}
+        <Header
+          searchValue={searchText}
+          onSearchChange={setSearchText}
+          onClearSearch={() => setSearchText("")}
         />
 
-        {/* New User Promo Banner (Matching Website Image 1) */}
-        <PromotionalBannerSlider
-          banners={promotionalBanners}
-          theme={theme}
-          onBannerPress={handleBannerPress}
-        />
-
-        {/* 3. Main Category Grid (Explore all services) */}
-        {displayedMainCategories.length > 0 && (
-          <View
-            style={styles.gridContainer}
-            onLayout={(e) => setServicesY(e.nativeEvent.layout.y)}
-          >
-            <View style={styles.grid}>
-              {displayedMainCategories.map((mainCat) => (
-                <CategoryGridCard
-                  key={mainCat.id}
-                  title={mainCat.name}
-                  imageUrl={mainCat.icon_url}
-                  cardWidth={categoryCardWidth}
-                  cardHeight={categoryCardHeight}
-                  isDark={isDark}
-                  textColor={theme.text}
-                  surfaceColor={theme.surface}
-                  borderColor={theme.border}
-                  onPress={() => handleOpenCategorySheet(mainCat)}
-                />
-              ))}
+        {isSearching ? (
+          <View style={styles.searchResultsSection}>
+            <View style={styles.searchResultsHeader}>
+              <Text style={[styles.searchResultsTitle, { color: theme.text }]}>
+                Search Results ({searchResults.length})
+              </Text>
+              <TouchableOpacity onPress={() => setSearchText("")}>
+                <Text style={styles.clearSearchText}>Clear</Text>
+              </TouchableOpacity>
             </View>
-          </View>
-        )}
 
-        {/* 6. Why Choose Us Section */}
-        <WhyChooseUs onBookNow={navigateToExpressCleaning} />
+            {searchResults.length === 0 ? (
+              <View style={styles.emptySearchContainer}>
+                <Ionicons
+                  name="search-outline"
+                  size={40}
+                  color={theme.textMuted}
+                />
+                <Text
+                  style={[styles.emptySearchText, { color: theme.textMuted }]}
+                >
+                  {t("home.noResults")}
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.searchResultsGrid}>
+                {searchResults.map((item) => (
+                  <View key={item.id} style={{ width: categoryCardWidth }}>
+                    <ServiceCard
+                      service={item}
+                      onPress={() =>
+                        navigation.navigate("ServiceDetail", { service: item })
+                      }
+                    />
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        ) : (
+          <>
+            {/* 2. Dynamic Promotional Banner Carousel */}
+            <PromotionalBannerSlider
+              banners={promotionalBanners}
+              theme={theme}
+              onBannerPress={handleBannerPress}
+            />
+
+            {/* 3. Main Category Grid */}
+            {displayedMainCategories.length > 0 && (
+              <View
+                style={styles.gridContainer}
+                onLayout={(e) => setServicesY(e.nativeEvent.layout.y)}
+              >
+                <View style={styles.grid}>
+                  {displayedMainCategories.map((mainCat) => (
+                    <MainCategoryGridCard
+                      key={mainCat.id}
+                      title={mainCat.name}
+                      imageUrl={mainCat.icon_url}
+                      cardWidth={categoryCardWidth}
+                      cardHeight={categoryCardHeight}
+                      isDark={isDark}
+                      textColor={theme.text}
+                      surfaceColor={theme.surface}
+                      borderColor={theme.border}
+                      onPress={() => handleOpenCategorySheet(mainCat)}
+                    />
+                  ))}
+                </View>
+              </View>
+            )}
+
+            {/* 4. Why Choose Neatify Section */}
+            <WhyChooseUs onBookNow={navigateToExpressCleaning} />
+          </>
+        )}
       </ScrollView>
 
       {/* Main Category → Service Type Bottom Sheet */}
@@ -8879,27 +8992,61 @@ const styles = StyleSheet.create({
   },
   gridContainer: {
     paddingHorizontal: 16,
-    paddingTop: 4,
+    paddingTop: 2,
     paddingBottom: 4,
   },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    columnGap: 10,
-    rowGap: 10,
+    columnGap: 12,
+    rowGap: 12,
+  },
+  searchResultsSection: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 24,
+  },
+  searchResultsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  searchResultsTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  clearSearchText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#D97706",
+  },
+  emptySearchContainer: {
+    marginTop: 48,
+    alignItems: "center",
+  },
+  emptySearchText: {
+    marginTop: 12,
+    fontSize: 15,
+  },
+  searchResultsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 12,
+    rowGap: 4,
   },
   categoryCardShadow: {
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     shadowColor: "#000000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 2,
   },
   categoryCardInner: {
     flex: 1,
-    borderRadius: 13,
+    borderRadius: 15,
     overflow: "hidden",
     position: "relative",
     justifyContent: "center",
@@ -8909,22 +9056,21 @@ const styles = StyleSheet.create({
     top: 0,
     right: 0,
     bottom: 0,
-    width: "64%",
+    width: "68%",
   },
   categoryCardFade: {
     position: "absolute",
     top: 0,
     left: 0,
     bottom: 0,
-    width: "68%",
+    width: "70%",
     zIndex: 1,
   },
   categoryCardTextContainer: {
     width: "54%",
-    paddingLeft: 12,
+    paddingLeft: 14,
     paddingRight: 4,
-    paddingTop: 8,
-    paddingBottom: 14,
+    paddingVertical: 10,
     justifyContent: "center",
     zIndex: 2,
   },
@@ -8932,32 +9078,53 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: -0.2,
   },
-  categoryCardWaveContainer: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 30,
-    zIndex: 3,
-  },
   categoryCardArrowBtn: {
     position: "absolute",
-    bottom: 7,
+    bottom: 8,
     right: 8,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: "#111111",
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: "#FFFFFF",
     shadowColor: "#000000",
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 2,
-    elevation: 2,
+    shadowOpacity: 0.16,
+    shadowRadius: 3,
+    elevation: 3,
     justifyContent: "center",
     alignItems: "center",
     zIndex: 4,
+  },
+  mainCategoryCard: {
+    alignItems: "center",
+  },
+  mainCategoryImageShadow: {
+    borderRadius: 16,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  mainCategoryImageInner: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 16,
+    overflow: "hidden",
+  },
+  mainCategoryImage: {
+    width: "100%",
+    height: "100%",
+  },
+  mainCategoryTitle: {
+    marginTop: 7,
+    width: "100%",
+    paddingHorizontal: 4,
+    textAlign: "center",
+    fontWeight: "700",
+    letterSpacing: -0.2,
   },
 });
 
@@ -9295,8 +9462,8 @@ const sheetStyles = StyleSheet.create({
   categoryList: {
     flexDirection: "row",
     flexWrap: "wrap",
-    columnGap: 10,
-    rowGap: 10,
+    columnGap: 12,
+    rowGap: 12,
   },
 
   footerContainer: {

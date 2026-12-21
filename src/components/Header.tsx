@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { DrawerActions, useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
+import { LinearGradient } from "expo-linear-gradient";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, Easing, LayoutAnimation, Platform, StyleSheet, Text, TouchableOpacity, UIManager, View } from "react-native";
+import { Animated, Easing, LayoutAnimation, Platform, StyleSheet, Text, TextInput, TouchableOpacity, UIManager, View } from "react-native";
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -16,10 +17,18 @@ import LocationService from "../services/LocationService";
 
 type HeaderProps = {
   isCurved?: boolean;
+  searchValue?: string;
+  onSearchChange?: (text: string) => void;
+  onClearSearch?: () => void;
 };
 let isFirstAppLoad = true;
 
-export default function Header({ isCurved = false }: HeaderProps) {
+export default function Header({
+  isCurved = false,
+  searchValue = "",
+  onSearchChange,
+  onClearSearch,
+}: HeaderProps) {
   const navigation = useNavigation<any>();
   const route = useRoute();
   const { checkAuth } = useAuthGuard();
@@ -228,147 +237,176 @@ export default function Header({ isCurved = false }: HeaderProps) {
     return null;
   }
 
-  const addressPreview = fullAddress
-    ? fullAddress.split(',').slice(0, 2).join(',').substring(0, 15) + "..."
-    : "";
+  const displayLocation = fullAddress
+    ? fullAddress.toLowerCase().startsWith(locationName.toLowerCase())
+      ? fullAddress
+      : `${locationName}, ${fullAddress}`
+    : locationName;
 
   return (
     <View style={[styles.container, isCurved && styles.curved]}>
-      {/* TOP ROW */}
+      <LinearGradient
+        colors={["#FFC928", "#FFD23F", "#FFC414"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+
+      {/* TOP ROW: Greeting + Location on left, Profile button on right */}
       <View style={styles.topRow}>
-        <View style={styles.brandContainer}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => navigation.navigate("LocationSearch")}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              backgroundColor: '#000000',
-              paddingHorizontal: 12,
-              paddingVertical: 8,
-              borderRadius: 24,
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: 0.1,
-              shadowRadius: 6,
-              elevation: 3,
-              maxWidth: '75%'
-            }}
+        <View style={styles.leftColumn}>
+          <Animated.View
+            style={[
+              styles.greetingContainer,
+              { opacity: greetingOpacity, transform: [{ translateY: greetingTranslateY }] },
+            ]}
           >
-            <View style={{
-              backgroundColor: '#FFC928',
-              padding: 6,
-              borderRadius: 12,
-              marginRight: 10
-            }}>
-              <Ionicons name="location" size={18} color="#000000" />
-            </View>
-            <View style={{ flexShrink: 1, flexDirection: 'column', justifyContent: 'center' }}>
-              <Text
-                style={{ fontSize: 15, color: '#FFFFFF', fontWeight: '700', fontFamily: 'Helvetica Neue', marginBottom: 1 }}
-                numberOfLines={1}
-              >
-                {locationName}
-              </Text>
-              {fullAddress ? (
-                <Text
-                  style={{ fontSize: 11, color: '#CBD5E1', fontWeight: '500', fontFamily: 'Helvetica Neue' }}
-                  numberOfLines={1}
-                >
-                  {addressPreview}
-                </Text>
-              ) : null}
-            </View>
+            <Text style={styles.greetingWrapper} numberOfLines={1} ellipsizeMode="tail">
+              <Text style={styles.heyText}>Hey, </Text>
+              <Text style={styles.usernameText}>{userName}</Text>
+            </Text>
+          </Animated.View>
+
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => navigation.navigate("LocationSearch")}
+            style={styles.locationTouchable}
+          >
+            <Ionicons name="location-outline" size={16} color="#111827" />
+            <Text style={styles.locationText} numberOfLines={1} ellipsizeMode="tail">
+              {displayLocation}
+            </Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.rightActions}>
-          <TouchableOpacity style={styles.profileButton} onPress={handleMenuPress}>
-            <Ionicons
-              name="person"
-              size={22}
-              color="#FFFFFF"
-            />
+          <TouchableOpacity style={styles.profileButton} onPress={handleMenuPress} activeOpacity={0.85}>
+            <Ionicons name="person" size={22} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* GREETING */}
-      <Animated.View style={[styles.greetingContainer, { opacity: greetingOpacity, transform: [{ translateY: greetingTranslateY }] }]}>
-        <Text style={styles.greetingWrapper}>
-          <Text style={styles.helloText}>Hello, </Text>
-          <Text style={styles.usernameText}>{userName}</Text>
-        </Text>
-      </Animated.View>
+      {/* SEARCH BAR */}
+      <View style={styles.searchBar}>
+        <Ionicons name="search-outline" size={20} color="#374151" />
+        <TextInput
+          value={searchValue}
+          onChangeText={onSearchChange}
+          placeholder={'Search for "Bathroom Cleaning"'}
+          placeholderTextColor="#4B5563"
+          style={styles.searchInput}
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+        {searchValue.length > 0 && (
+          <TouchableOpacity
+            onPress={() => {
+              if (onClearSearch) {
+                onClearSearch();
+              } else if (onSearchChange) {
+                onSearchChange("");
+              }
+            }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Ionicons name="close-circle" size={18} color="#6B7280" />
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 12,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 16,
     backgroundColor: "#FFC928",
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    overflow: "hidden",
   },
   curved: {
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
-    paddingBottom: 24,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  brandContainer: {
+  leftColumn: {
     flex: 1,
     marginRight: 12,
     justifyContent: "center",
   },
-  locationRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-  },
-  logo: {
-    width: 125,
-    height: 35,
-  },
-  rightActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  profileButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#000000",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   greetingContainer: {
-    marginTop: 8,
     alignItems: "flex-start",
     justifyContent: "center",
-    width: "100%",
-    paddingLeft: 12,
   },
   greetingWrapper: {
     textAlign: "left",
   },
-  helloText: {
-    fontSize: 16,
-    fontWeight: "500",
-    color: "#475569",
+  heyText: {
+    fontSize: 19,
+    fontWeight: "400",
+    color: "#111827",
     fontFamily: "Helvetica Neue",
   },
   usernameText: {
-    fontSize: 22,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
     color: "#0F172A",
     fontFamily: "Helvetica Neue",
-    letterSpacing: 0.5,
+    letterSpacing: -0.2,
+  },
+  locationTouchable: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 4,
+    gap: 5,
+  },
+  locationText: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: "500",
+    color: "#1F2937",
+    fontFamily: "Helvetica Neue",
+  },
+  rightActions: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  profileButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#000000",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  searchBar: {
+    marginTop: 14,
+    height: 48,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "400",
+    color: "#111827",
+    paddingVertical: 0,
   },
 });
 

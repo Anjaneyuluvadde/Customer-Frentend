@@ -10,8 +10,8 @@ const { width } = Dimensions.get("window");
 
 // Creates the curved notched background for the floating tab bar
 const TabBarBackground = ({ bgColor, shadowColor, isDark }: { bgColor: string, shadowColor: string, isDark: boolean }) => {
-  const W = width - 40; // 20px margin on each side
-  const H = 70;
+  const W = width - 28; // 14px margin on each side
+  const H = 68;
   const cx = W / 2;
 
   // Custom SVG path for rounded rectangle with a top-center dip (notch)
@@ -137,7 +137,8 @@ export default function CustomTabBar({ state, descriptors, navigation }: BottomT
                     <Animated.View style={[
                       styles.centerButton,
                       {
-                        backgroundColor: isFocused ? theme.primary : (isDark ? '#374151' : '#F3F4F6'),
+                        backgroundColor: isFocused ? "#FFC928" : (isDark ? '#374151' : '#F3F4F6'),
+                        shadowColor: isFocused ? "#F59E0B" : "#000",
                         transform: [{ scale: centerScale }]
                       },
                       (isFocused && isDark) ? { shadowColor: theme.primary, shadowOpacity: 0.5, shadowRadius: 10 } : {}
@@ -145,7 +146,7 @@ export default function CustomTabBar({ state, descriptors, navigation }: BottomT
                       <FontAwesome5
                         name="home"
                         size={26}
-                        color={isFocused ? theme.background : (isDark ? theme.textLight : "#9CA3AF")}
+                        color={isFocused ? "#111827" : (isDark ? theme.textLight : "#6B7280")}
                         solid={isFocused}
                       />
                     </Animated.View>
@@ -154,7 +155,7 @@ export default function CustomTabBar({ state, descriptors, navigation }: BottomT
               );
             }
 
-            const color = isFocused ? theme.primary : (isDark ? theme.textLight : "#9CA3AF");
+            const color = isFocused ? theme.primary : (isDark ? theme.textLight : "#1F2937");
 
             return (
               <TouchableOpacity
@@ -192,14 +193,14 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   container: {
-    width: Dimensions.get("window").width - 40,
-    height: 70,
+    width: Dimensions.get("window").width - 28,
+    height: 68,
     flexDirection: "row",
     // View elevation for Android shadow
     elevation: 10,
     // iOS shadow
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.15,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
     shadowRadius: 10,
   },
   svgShadow: {
@@ -224,16 +225,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   centerButton: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 62,
+    height: 62,
+    borderRadius: 31,
     alignItems: "center",
     justifyContent: "center",
-    top: -25, // Raise the button above the bar
+    top: -24, // Raise the button above the bar
     // Shadow for center button
     elevation: 8,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
   },
 });

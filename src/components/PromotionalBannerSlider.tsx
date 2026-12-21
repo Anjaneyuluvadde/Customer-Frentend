@@ -100,7 +100,7 @@ export default function PromotionalBannerSlider({
                 style={{
                   width: itemWidth,
                   height: itemWidth / activeRatio,
-                  borderRadius: 12,
+                  borderRadius: 16,
                   overflow: "hidden",
                 }}
               >
@@ -179,14 +179,14 @@ export default function PromotionalBannerSlider({
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 16,
-    marginBottom: 24,
+    marginTop: 14,
+    marginBottom: 14,
   },
   paginationContainer: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 12,
+    marginTop: 10,
   },
   dot: {
     height: 6,
