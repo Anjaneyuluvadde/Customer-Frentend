@@ -2,7 +2,7 @@
   "expo": {
     "name": "The Neatify Team",
     "slug": "the-neatify-team-app",
-    "version": "1.0.16",
+    "version": "1.0.18",
     "orientation": "portrait",
     "scheme": "theneatifyteam",
     "icon": "./assets/images/icon.png",
@@ -31,8 +31,11 @@
           "apiKey": "AIzaSyC7CFBCBSfRPefwPvAGfqwhN0JF1EmKBbI"
         }
       },
-      "versionCode": 20,
-      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
+      "versionCode": 22,
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ],
       "intentFilters": [
         {
           "action": "VIEW",
@@ -49,12 +52,18 @@
               "pathPrefix": "/service"
             }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         },
         {
           "action": "VIEW",
           "autoVerify": true,
-          "category": ["BROWSABLE", "DEFAULT"],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ],
           "data": [
             {
               "scheme": "https",
@@ -81,7 +90,9 @@
         {
           "icon": "./assets/images/icon.png",
           "color": "#ffffff",
-          "sounds": ["./assets/sounds/my_custom_sound.wav"]
+          "sounds": [
+            "./assets/sounds/my_custom_sound.wav"
+          ]
         }
       ],
       [
