@@ -5872,6 +5872,8 @@ import PromotionalBannerSlider, {
 } from "../components/PromotionalBannerSlider";
 import ServiceCard from "../components/ServiceCard";
 import WhyChooseUs from "../components/WhyChooseUs";
+import OffersDiscountCarousel from "../components/OffersDiscountCarousel";
+import ServiceBannerSlider from "../components/ServiceBannerSlider";
 import { useLanguage } from "../context/LanguageContext";
 import { useTheme } from "../context/ThemeContext"; // @ts-ignore
 import { useBottomNavPadding } from "../hooks/useBottomNavPadding";
@@ -6046,6 +6048,7 @@ const CategoryGridCard = React.memo(function CategoryGridCard({
 const MainCategoryGridCard = React.memo(function MainCategoryGridCard({
   title,
   imageUrl,
+  badgeLabel,
   cardWidth,
   cardHeight,
   isDark,
@@ -6053,7 +6056,7 @@ const MainCategoryGridCard = React.memo(function MainCategoryGridCard({
   surfaceColor,
   borderColor,
   onPress,
-}: CategoryGridCardProps) {
+}: CategoryGridCardProps & { badgeLabel?: string | null }) {
   const [imageError, setImageError] = useState(false);
 
   useEffect(() => {
@@ -6067,8 +6070,8 @@ const MainCategoryGridCard = React.memo(function MainCategoryGridCard({
     isValidRemoteUrl && !imageError ? { uri: rawUrl } : FALLBACK_CATEGORY_IMAGE;
 
   const cardBg = isDark ? surfaceColor : "#FFFFFF";
-  const fontSize = cardWidth < 160 ? 14 : 15.5;
-  const lineHeight = cardWidth < 160 ? 18 : 20;
+  const fontSize = cardWidth < 115 ? 11.5 : 12.5;
+  const lineHeight = cardWidth < 115 ? 15 : 16;
 
   return (
     <Pressable
@@ -6107,6 +6110,31 @@ const MainCategoryGridCard = React.memo(function MainCategoryGridCard({
             cachePolicy="memory-disk"
             onError={() => setImageError(true)}
           />
+          {typeof badgeLabel === "string" && badgeLabel.trim().length > 0 && (
+            <View
+              style={{
+                position: "absolute",
+                bottom: 6,
+                right: 6,
+                backgroundColor: "#F4C430",
+                paddingHorizontal: 7,
+                paddingVertical: 3,
+                borderRadius: 999,
+                elevation: 2,
+              }}
+            >
+              <Text
+                style={{
+                  color: "#111827",
+                  fontSize: 9.5,
+                  fontWeight: "800",
+                }}
+                numberOfLines={1}
+              >
+                {badgeLabel.trim()}
+              </Text>
+            </View>
+          )}
         </View>
       </View>
 
@@ -6134,12 +6162,14 @@ export default function HomeScreen({ navigation }: any) {
   const { width: windowWidth } = useWindowDimensions();
   const { width: categoryCardWidth, height: categoryCardHeight } = useMemo(() => {
     const horizontalPadding = 16;
-    const columnGap = 12;
+    const columnGap = 10;
+    const numColumns = 3;
     const cardWidth = Math.floor(
-      (windowWidth - horizontalPadding * 2 - columnGap) / 2,
+      (windowWidth - horizontalPadding * 2 - columnGap * (numColumns - 1)) /
+        numColumns,
     );
     const cardHeight = Math.round(
-      Math.max(98, Math.min(118, cardWidth * 0.58)),
+      Math.max(82, Math.min(104, cardWidth * 0.85)),
     );
     return { width: cardWidth, height: cardHeight };
   }, [windowWidth]);
@@ -6166,6 +6196,41 @@ export default function HomeScreen({ navigation }: any) {
   const [promotionalBanners, setPromotionalBanners] = useState<
     PromotionalBanner[]
   >([]);
+  const [serviceBanners, setServiceBanners] = useState<any[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const base =
+      process.env.EXPO_PUBLIC_API_BASE_URL ||
+      process.env.EXPO_PUBLIC_API_URL ||
+      "";
+    if (!base) return;
+    fetch(`${base.replace(/\/$/, "")}/api/v1/service-banners`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const rows = Array.isArray(json)
+          ? json
+          : Array.isArray(json?.data)
+            ? json.data
+            : Array.isArray(json?.items)
+              ? json.items
+              : [];
+        if (active) {
+          setServiceBanners(
+            rows.map((sb: any) => ({
+              ...sb,
+              banner_category: "service_banner",
+              banner_image_url: sb.image_url,
+              image_url: sb.image_url,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // ✅ Refs
   const sliderRef = useRef<FlatList>(null);
@@ -6497,6 +6562,30 @@ export default function HomeScreen({ navigation }: any) {
 
   const handleBannerPress = useCallback(
     async (banner: PromotionalBanner) => {
+      // SERVICE-BASED BANNER: Navigate straight to subcategory
+      if ((banner as any)?.banner_category === "service_banner") {
+        const st = String((banner as any)?.service_type || "").trim();
+        if (!st) return;
+        const catId = (banner as any)?.category_id || "";
+        const matchedCat = mainCategories.find(
+          (c) => String(c.id) === String(catId)
+        );
+        const prettyLabel = st
+          .toLowerCase()
+          .replace(/\b\w/g, (ch: string) => ch.toUpperCase());
+        navigation.navigate("CategoryServices", {
+          mainCategoryName: matchedCat?.name || prettyLabel,
+          mainCategoryId: catId || matchedCat?.id || "",
+          subCategories: [
+            {
+              label: prettyLabel,
+              value: st,
+            },
+          ],
+        });
+        return;
+      }
+
       // THIRD-PARTY BANNER: Open external URL directly.
       if (banner.banner_category?.trim().toLowerCase() === "third_party") {
         const url = banner.redirect_url?.trim();
@@ -7933,9 +8022,9 @@ export default function HomeScreen({ navigation }: any) {
           </View>
         ) : (
           <>
-            {/* 2. Dynamic Promotional Banner Carousel */}
+            {/* 2. Dynamic Promotional + Third-Party + Service Banner Carousel */}
             <PromotionalBannerSlider
-              banners={promotionalBanners}
+              banners={[...promotionalBanners, ...serviceBanners] as any}
               theme={theme}
               onBannerPress={handleBannerPress}
             />
@@ -7952,6 +8041,7 @@ export default function HomeScreen({ navigation }: any) {
                       key={mainCat.id}
                       title={mainCat.name}
                       imageUrl={mainCat.icon_url}
+                      badgeLabel={(mainCat as any).badge_label}
                       cardWidth={categoryCardWidth}
                       cardHeight={categoryCardHeight}
                       isDark={isDark}
@@ -7964,6 +8054,9 @@ export default function HomeScreen({ navigation }: any) {
                 </View>
               </View>
             )}
+
+            {/* Offers And Discount Carousel */}
+            <OffersDiscountCarousel textColor={theme.text} />
 
             {/* 4. Why Choose Neatify Section */}
             <WhyChooseUs onBookNow={navigateToFlashHelp} />
@@ -8991,7 +9084,7 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    columnGap: 12,
+    columnGap: 10,
     rowGap: 12,
   },
   searchResultsSection: {

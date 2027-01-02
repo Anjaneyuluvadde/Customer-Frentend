@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Dimensions,
@@ -33,15 +33,37 @@ interface PromotionalBannerSliderProps {
   onBannerPress?: (banner: PromotionalBanner) => void;
   banners: PromotionalBanner[];
   theme: any;
+  autoScroll?: boolean;
+  autoScrollInterval?: number;
 }
 
 export default function PromotionalBannerSlider({
   banners,
   theme,
   onBannerPress,
+  autoScroll = true,
+  autoScrollInterval = 3500,
 }: PromotionalBannerSliderProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const flatListRef = useRef<any>(null);
   const scrollX = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!autoScroll || !banners || banners.length <= 1) return;
+
+    const timer = setInterval(() => {
+      setCurrentIndex((prevIndex) => {
+        const nextIndex = (prevIndex + 1) % banners.length;
+        flatListRef.current?.scrollToOffset({
+          offset: nextIndex * width,
+          animated: true,
+        });
+        return nextIndex;
+      });
+    }, autoScrollInterval);
+
+    return () => clearInterval(timer);
+  }, [autoScroll, autoScrollInterval, banners]);
 
   // We measure the first image's aspect ratio and apply it to ALL banners
   // to ensure a perfectly consistent container height and prevent jumping.
@@ -75,12 +97,18 @@ export default function PromotionalBannerSlider({
   return (
     <View style={styles.container}>
       <Animated.FlatList
+        ref={flatListRef}
         data={banners}
         horizontal
         pagingEnabled
         snapToAlignment="center"
         showsHorizontalScrollIndicator={false}
         bounces={false}
+        getItemLayout={(_, index) => ({
+          length: width,
+          offset: width * index,
+          index,
+        })}
         onScroll={handleOnScroll}
         onViewableItemsChanged={handleOnViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
